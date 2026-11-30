@@ -84,7 +84,7 @@ export default function PlanScreen() {
                 <Pressable style={{ flex: 1, gap: 3 }} onPress={() => canEdit && setEditing(activity)} accessibilityRole={canEdit ? 'button' : undefined} accessibilityLabel={`${activity.name}, ${Math.round(activity.progressPct)}%`}>
                   <Text style={s.name}>{activity.name}</Text>
                   <Muted>{[activity.ownerName, activity.plannedEnd ? `due ${shortDate(activity.plannedEnd)}` : '', activity.isOverdue && activity.status !== 'done' ? 'overdue' : ''].filter(Boolean).join(' · ') || STATUS[activity.status]?.label}</Muted>
-                  <Bar pct={activity.progressPct} tone={activity.isOverdue && activity.status !== 'done' ? 'bad' : activity.status === 'blocked' ? 'warn' : 'ok'} />
+                  <Bar pct={activity.progressPct} tone={activity.isOverdue && activity.status !== 'done' ? 'bad' : 'ok'} />
                 </Pressable>
                 {canEdit && <VisibilityToggle value={isVisible(activity)} onChange={next => void toggleVisible(activity, next)} />}
               </View>

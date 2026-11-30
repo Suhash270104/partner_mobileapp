@@ -5,7 +5,7 @@ import { Text } from '../../../../../components/AppText';
 import { Field } from '../../../../../components/professional/onboardingUi';
 import { DateField, parseDate } from '../../../../../components/studio/DateTimeFields';
 import {
-  Alert, Bar, Btn, Card, Chips, HEALTH, Muted, Pill, PmScreen, SectionTitle, STAGES, errorText, goBack, inr, isoFromField, pm, shortDate, stageLabel, todayField, usePmLoad,
+  Alert, Bar, Btn, Card, Chips, HEALTH, Muted, Pill, PmScreen, progressTone, SectionTitle, STAGES, errorText, goBack, inr, isoFromField, pm, shortDate, stageLabel, todayField, usePmLoad,
 } from '../../../../../components/pm/PmUi';
 import { canSeeMoney, pmApi, type PmOverview } from '../../../../../lib/pm/api';
 import { can } from '../../../../../lib/pm/permissions';
@@ -53,7 +53,7 @@ export default function ProjectHomeScreen() {
         {health && <Pill text={`● ${health.label}`} tone={health.tone} />}
       </View>
       <View style={s.stepper}>
-        {STAGES.map((stage, index) => <View key={stage} style={[s.step, index <= STAGES.indexOf(exec.stage as (typeof STAGES)[number]) && s.stepOn]} />)}
+        {STAGES.map((stage, index) => <View key={stage} style={[s.step, index <= STAGES.indexOf(exec.stage as (typeof STAGES)[number]) && (exec.health === 'delayed' ? s.stepLate : s.stepOn)]} />)}
       </View>
       <Text style={s.heroSub}>Stage: {stageLabel(exec.stage)}{exec.baselineEnd ? ` · Handover ${shortDate(exec.projectedEnd || exec.baselineEnd)}` : ''}</Text>
     </View>
@@ -72,7 +72,7 @@ export default function ProjectHomeScreen() {
               <Text style={s.big}>{Math.round(exec.progressPct ?? 0)}%</Text>
               <Muted>done{typeof exec.plannedPct === 'number' ? ` · planned ${Math.round(exec.plannedPct)}%` : ''}</Muted>
             </View>
-            <Bar pct={exec.progressPct ?? 0} tone="terra" />
+            <Bar pct={exec.progressPct ?? 0} tone={progressTone(exec.health)} />
           </Card>
 
           {money && data.money && (
@@ -242,12 +242,13 @@ function StartCard({ id, role, onStarted }: { id: string; role: PmOverview['role
 }
 
 const s = StyleSheet.create({
-  hero: { backgroundColor: pm.green2, borderRadius: 16, padding: 14, gap: 10 },
-  heroTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  heroSub: { color: pm.onGreen, fontSize: 11.5 },
+  hero: { backgroundColor: pm.canvas, borderRadius: 16, borderWidth: 1, borderColor: pm.line, padding: 14, gap: 10 },
+  heroTitle: { color: pm.ink, fontSize: 16, fontWeight: '800' },
+  heroSub: { color: pm.muted, fontSize: 11.5 },
   stepper: { flexDirection: 'row', gap: 4 },
-  step: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)' },
-  stepOn: { backgroundColor: '#7FD1A5' },
+  step: { flex: 1, height: 5, borderRadius: 3, backgroundColor: pm.track },
+  stepOn: { backgroundColor: pm.ok },
+  stepLate: { backgroundColor: pm.bad },
   big: { color: pm.ink, fontSize: 26, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   value: { color: pm.ink, fontSize: 15, fontWeight: '800' },

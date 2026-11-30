@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Text } from '../../../components/AppText';
 import { useStudio } from '../../../components/studio/StudioContext';
-import { Alert, Bar, Btn, Card, Chips, Empty, HEALTH, Muted, Pill, PmScreen, goBack, stageLabel, usePmLoad } from '../../../components/pm/PmUi';
+import { Alert, Bar, Btn, Card, Chips, Empty, HEALTH, Muted, Pill, PmScreen, progressTone, goBack, stageLabel, usePmLoad } from '../../../components/pm/PmUi';
 import { loadProjectRows, type PmProjectRow } from '../../../lib/pm/projects';
 
 type Filter = 'all' | 'active' | 'risk' | 'setup';
@@ -76,7 +76,7 @@ function ProjectCard({ row }: { row: PmProjectRow }) {
       {overview?.started ? (
         <>
           <Muted>{stageLabel(exec?.stage)} · {Math.round(exec?.progressPct ?? 0)}% complete</Muted>
-          <Bar pct={exec?.progressPct ?? 0} tone={exec?.health === 'delayed' ? 'bad' : exec?.health === 'at_risk' ? 'warn' : 'ok'} />
+          <Bar pct={exec?.progressPct ?? 0} tone={progressTone(exec?.health)} />
         </>
       ) : problem === 'error' ? (
         <Muted>{row.message || 'Could not load this project. Open it to retry.'}</Muted>

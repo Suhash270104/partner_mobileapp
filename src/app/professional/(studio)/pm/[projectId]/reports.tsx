@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Field } from '../../../../../components/professional/onboardingUi';
 import { Actions, Body, FormSheet, Title, RowBetween, confirmAction, labelOf, useRunner, usePmModule } from '../../../../../components/pm/PmKit';
-import { Alert, Bar, Btn, Card, Empty, HEALTH, HeaderAction, Muted, Pill, PmScreen, SectionTitle, shortDate } from '../../../../../components/pm/PmUi';
+import { Alert, Bar, Btn, Card, Empty, HEALTH, HeaderAction, Muted, Pill, PmScreen, progressTone, SectionTitle, shortDate } from '../../../../../components/pm/PmUi';
 import { can } from '../../../../../lib/pm/permissions';
 import { recordsApi, type WeeklyReport } from '../../../../../lib/pm/records';
 
@@ -28,7 +28,7 @@ export default function WeeklyReportsScreen() {
             <RowBetween><Title>{shortDate(report.weekStart)} to {shortDate(report.weekEnd)}</Title>
               {manage ? <Pill text={report.status === 'sent' ? 'Sent' : 'Draft'} tone={report.status === 'sent' ? 'ok' : 'blue'} /> : health ? <Pill text={health.label} tone={health.tone} /> : null}</RowBetween>
             <RowBetween><Muted>Progress {Math.round(snap.progressPct)}% · planned {Math.round(snap.plannedPct)}%</Muted>{manage && health ? <Pill text={health.label} tone={health.tone} /> : null}</RowBetween>
-            <Bar pct={snap.progressPct} tone="terra" />
+            <Bar pct={snap.progressPct} tone={progressTone(snap.health)} />
             <List title="Completed this week" rows={snap.completed} />
             <List title="In progress" rows={snap.inProgress.map(a => `${a.name} (${Math.round(a.progressPct)}%)`)} />
             <List title="Coming up" rows={snap.next} />

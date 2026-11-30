@@ -1,4 +1,4 @@
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { RemoteImage } from '../../../components/marketplace/RemoteImage';
 import { Avatar, Badge, NavCard, PillButton, Screen, Text, palette } from '../../../components/ui';
@@ -44,12 +44,11 @@ export default function MoreScreen() {
       {FEATURES.analytics && can('sales') ? <NavCard icon="barChart" tone="blue" title="Analytics & reports" detail="Sales, order volume and top products" onPress={() => router.push('/store/analytics' as never)} /> : null}
       {can('sales') ? <NavCard icon="fileText" tone="violet" title="Enquiry form" detail="Questions buyers answer when they enquire" onPress={() => router.push('/store/questions' as never)} /> : null}
       {showOrders ? <NavCard icon="clipboard" tone="amber" title="Orders & fulfilment" detail="Earlier orders and returns" onPress={() => router.push('/store/orders' as never)} /> : null}
-      <NavCard icon="edit" tone="green" title="Edit profile" detail={can('settingsEdit') ? 'Update your store details' : 'View your store details'} onPress={() => router.push('/store/settings' as never)} />
       <NavCard icon="settings" tone="green" title="Store settings" detail={can('settingsEdit') ? 'Profile, hours, alerts and payout' : 'View your store details'} onPress={() => router.push('/store/settings' as never)} />
       {can('staff') ? <NavCard icon="users" tone="blue" title="Team & roles" detail="Invite staff and manage access" onPress={() => router.push('/store/staff' as never)} /> : null}
       {/* Signed-in devices is switched off for now. Re-enable by uncommenting:
       <NavCard icon="lock" tone="violet" title="Signed-in devices" detail="See where you are signed in" onPress={() => router.push('/devices' as never)} /> */}
-      {marketplaceUrl ? <NavCard icon="externalLink" tone="green" title="Browse marketplace" detail="See how buyers see your store" onPress={() => void Linking.openURL(marketplaceUrl)} /> : null}
+      {marketplaceUrl ? <NavCard icon="externalLink" tone="green" title="Browse marketplace" detail="Explore products on the KraftNex marketplace" onPress={() => router.push('/store/marketplace' as never)} /> : null}
     </View>
     <PillButton title="Sign out of store" icon="logOut" variant="danger" loading={isBusy('signout')} onPress={() => void confirmSignOut()} />
   </Screen>;

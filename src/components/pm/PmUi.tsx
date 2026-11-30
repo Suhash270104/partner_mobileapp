@@ -1,5 +1,7 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View, KeyboardAvoidingView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { STUDIO_HEADER_HEIGHT } from '../studio/studioNav';
 import { router } from 'expo-router';
 import { Text } from '../AppText';
 import { Icon } from '../Icon';
@@ -48,6 +50,8 @@ export const LONG_AGO = new Date(2020, 0, 1);
 export const HEALTH: Record<string, { label: string; tone: Tone }> = {
   on_track: { label: 'On track', tone: 'ok' }, at_risk: { label: 'At risk', tone: 'warn' }, delayed: { label: 'Delayed', tone: 'bad' },
 };
+/** Colour rule for project progress bars: red only when the project is delayed, otherwise green. */
+export const progressTone = (health?: string): 'bad' | 'ok' => (health === 'delayed' ? 'bad' : 'ok');
 export const STAGES = ['planning', 'designing', 'execution', 'installation', 'handover', 'closed'] as const;
 export const stageLabel = (stage?: string) => (stage ? stage.replace(/_/g, ' ').replace(/^\w/, ch => ch.toUpperCase()) : '');
 
@@ -92,8 +96,11 @@ export function PmScreen({ title, subtitle, onBack, right, hero, children, loadi
   title: string; subtitle?: string; onBack?: () => void; right?: ReactNode; hero?: ReactNode; children?: ReactNode;
   loading?: boolean; error?: string; refreshing?: boolean; onRefresh?: () => void; fab?: ReactNode;
 }) {
+  // As in the chat: the page starts below the status bar and the studio header, which KeyboardAvoidingView cannot see.
+  const keyboardOffset = useSafeAreaInsets().top + STUDIO_HEADER_HEIGHT;
   return (
-    <View style={s.screen}>
+    // The extra space exists only while the keyboard is open, so the form can scroll to its last field.
+    <KeyboardAvoidingView style={s.screen} behavior="padding" keyboardVerticalOffset={keyboardOffset}>
       <View style={s.header}>
         <Pressable onPress={onBack || (() => goBack())} hitSlop={12} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
           <Icon name="chevronLeft" size={22} color={pm.ink} />
@@ -115,7 +122,7 @@ export function PmScreen({ title, subtitle, onBack, right, hero, children, loadi
         </ScrollView>
       )}
       {fab}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
