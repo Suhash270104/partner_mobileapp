@@ -8,6 +8,7 @@ import { partnerApi, StudioProjectDetail } from '../../../lib/partnerApi';
 import { c, ErrorText } from '../../../components/professional/onboardingUi';
 import { ProposalContext, ProposalSheet, UnlockSheet } from '../../../components/studio/leadSheets';
 import { RemoteImage } from '../../../components/RemoteImage';
+import { Icon } from '../../../components/Icon';
 
 interface QA { _id?: string; q: string; a?: string }
 interface Attachment { name: string; url?: string; size?: string }
@@ -301,7 +302,7 @@ export default function ProjectDetailsScreen() {
             <>
               <View style={s.unlocked}>
                 <Text style={s.unlockedTitle}>🔓 Direct Contact Verified & Unlocked</Text>
-                {!!project.clientPhone && <Text style={s.contact}>📞 {project.clientPhone}</Text>}
+                {!!project.clientPhone && <View style={s.contactRow}><Icon name="phone" size={15} color={c.green} /><Text style={s.contactText}>{project.clientPhone}</Text></View>}
                 {!!project.clientEmail && <Text style={s.contact} numberOfLines={1}>✉ {project.clientEmail}</Text>}
               </View>
               {!isOwner && !!project.clientPhone && (
@@ -363,7 +364,7 @@ export default function ProjectDetailsScreen() {
         ) : unlocked ? (
           <View style={s.actions}>
             <Pressable style={[s.cta, { flex: 1 }]} onPress={() => setProposalTarget(proposalContext)}><Text style={s.solidText}>✦ Submit Proposal</Text></Pressable>
-            {!!project.clientPhone && <Pressable style={s.callBtn} onPress={() => void Linking.openURL(`tel:${digits(project.clientPhone || '')}`)} accessibilityLabel="Call client"><Text style={s.solidText}>📞</Text></Pressable>}
+            {!!project.clientPhone && <Pressable style={s.callBtn} onPress={() => void Linking.openURL(`tel:${digits(project.clientPhone || '')}`)} accessibilityLabel="Call client"><Icon name="phone" size={22} color="#ffffff" /></Pressable>}
           </View>
         ) : (
           <Pressable style={s.cta} onPress={() => setUnlockOpen(true)}><Text style={s.solidText}>🔒 Unlock Direct Contact</Text></Pressable>
@@ -449,6 +450,8 @@ const s = StyleSheet.create({
   repValue: { color: c.ink, fontSize: 14.5, fontWeight: '800' },
   unlocked: { backgroundColor: c.greenSoft, borderRadius: 14, borderWidth: 1, borderColor: '#bfe0cf', padding: 12, gap: 6 },
   unlockedTitle: { color: c.greenText, fontSize: 11.5, fontWeight: '800' },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 11, padding: 10 },
+  contactText: { color: c.ink, fontSize: 12.5, fontWeight: '700' },
   contact: { color: c.ink, backgroundColor: '#fff', borderRadius: 11, padding: 10, fontSize: 12.5, fontWeight: '700', overflow: 'hidden' },
   actions: { flexDirection: 'row', gap: 8 },
   solid: { flex: 1, height: 46, borderRadius: 14, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' },

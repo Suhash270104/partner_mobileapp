@@ -9,6 +9,7 @@ import { generatedFileName, normalizeMime } from '../../../lib/professionalOnboa
 import { c, ErrorText, Field } from '../../professional/onboardingUi';
 import { Sheet } from '../Sheet';
 import { DateField, TimeField } from '../DateTimeFields';
+import { resolveMediaUrl } from '../../../lib/partnerApi';
 
 // The designer side of the desktop ExecutionWorkspace (isDesignerViewer = true): task board, site
 // visits & audits, site progress feed and design documents. Talks only to /execution/*.
@@ -276,7 +277,7 @@ export function ExecutionTab({ projectId }: { projectId: string }) {
           <View key={entry._id} style={s.entry}>
             <Text style={s.taskMeta}>{[entry.loggedByName, entry.phase, new Date(entry.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })].filter(Boolean).join(' · ')}</Text>
             {!!entry.caption && <Text style={s.taskTitle}>{entry.caption}</Text>}
-            <View style={s.media}>{(entry.mediaUrls || []).map(uri => <Image key={uri} source={{ uri }} style={s.mediaImg} />)}</View>
+            <View style={s.media}>{(entry.mediaUrls || []).map(uri => <Image key={uri} source={{ uri: resolveMediaUrl(uri) }} style={s.mediaImg} />)}</View>
           </View>
         ))}
       </View>

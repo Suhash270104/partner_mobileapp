@@ -253,10 +253,10 @@ export default function DashboardScreen() {
         {deadlines.length === 0 ? <Text style={s.sub}>No upcoming deadlines.</Text> : deadlines.map((item, index) => {
           const info = nameOf(item);
           return (
-            <View key={item._id || item.id || index} style={s.deadline}>
+            <Pressable key={item._id || item.id || index} style={s.deadline} accessibilityRole="button" accessibilityLabel={`Open ${info.title}`} onPress={() => { if (!openProposalProject(item)) go('/professional/proposals'); }}>
               <Text style={s.deadlineTitle} numberOfLines={1}>{info.title}</Text>
               <Text style={s.sub}>{info.quote} · {item.createdAt ? `Awaiting response · sent ${new Date(item.createdAt).toLocaleDateString()}` : 'Awaiting client response'}</Text>
-            </View>
+            </Pressable>
           );
         })}
       </Card>

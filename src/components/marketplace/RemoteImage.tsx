@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { Image, ImageStyle, StyleProp } from 'react-native';
+import { jpegSafeUrl } from '../../lib/partnerApi';
 
 const API_ORIGIN = /^https?:\/\/[^/]+/i.exec(process.env.EXPO_PUBLIC_API_BASE_URL?.trim() ?? '')?.[0] ?? '';
 
@@ -15,7 +16,7 @@ function displayImageUrl(value: string) {
 export function RemoteImage({ uri, style, fallback }: { uri?: string; style: StyleProp<ImageStyle>; fallback: ReactNode }) {
   // Remember which address failed, so a different one is tried afresh.
   const [failed, setFailed] = useState('');
-  const url = uri ? displayImageUrl(uri) : '';
+  const url = uri ? jpegSafeUrl(displayImageUrl(uri)) : '';
   if (!url || failed === url) return <>{fallback}</>;
   return <Image source={{ uri: url }} style={style} resizeMode="cover" onError={() => setFailed(url)} />;
 }

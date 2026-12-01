@@ -167,6 +167,27 @@ export interface TechnicianBookingRecord {
   updatedAt?: string;
 }
 
+/** Stored images are AVIF, which many Android phones cannot show in a native <Image>. For those, ask the
+ * server for a JPEG copy of the same picture. Anything else is returned unchanged. */
+export function jpegSafeUrl(absolute: string, width = 900): string {
+  if (API_BASE_URL && /\.avif(\?|$)/i.test(absolute) && !absolute.startsWith(API_BASE_URL)) {
+    return `${API_BASE_URL}/images/jpeg?w=${width}&url=${encodeURIComponent(absolute)}`;
+  }
+  return absolute;
+}
+
+/** Photo URLs may come back relative or protocol-relative; make them loadable by <Image>. */
+export function resolveMediaUrl(url?: string | null, width = 900): string {
+  const value = (url || '').trim();
+  if (!value) return '';
+  if (/^(data:|file:|content:)/i.test(value)) return value;
+  let absolute: string;
+  if (/^https?:/i.test(value)) absolute = value;
+  else if (value.startsWith('//')) absolute = `https:${value}`;
+  else absolute = `${API_BASE_URL || ''}${value.startsWith('/') ? '' : '/'}${value}`;
+  return jpegSafeUrl(absolute, width);
+}
+
 export interface JobPhoto {
   imageId?: string;
   url: string;
@@ -463,7 +484,7 @@ export const partnerApi = {
     method: 'PATCH',
     body: JSON.stringify({ isOnline, ...(currentStatus ? { currentStatus } : {}) }),
   }),
-  technicianIncomingJob: () => request<{ booking: TechnicianBookingRecord | null }>('/technician/jobs/incoming'),
+  technicianIncomingJob: () => request<{ booking: TechnicianBookingRecord | null; bookings?: TechnicianBookingRecord[] }>('/technician/jobs/incoming'),
   technicianActiveJobs: () => request<{ bookings: TechnicianBookingRecord[] }>('/technician/jobs/active'),
   technicianJobHistory: () => request<{ bookings: TechnicianBookingRecord[] }>('/technician/jobs/history'),
   technicianEarnings: () => request<TechnicianEarningsRecord>('/technician/earnings'),
@@ -705,6 +726,8 @@ export interface LeadCreditEntry {
   balanceAfter: number;
   orderId?: string;
   projectId?: string;
+  /** The lead an unlock was spent on (DEBIT entries). */
+  project?: { title: string; city: string; category: string };
   createdAt?: string;
 }
 

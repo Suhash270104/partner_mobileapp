@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { Text, TextInput } from '../../../components/AppText';
 import { partnerApi } from '../../../lib/partnerApi';
 import { c, ErrorText } from '../../../components/professional/onboardingUi';
+import { DateField } from '../../../components/studio/DateTimeFields';
 
 type FollowUpStatus = 'new' | 'contacted' | 'interested' | 'converted' | 'lost';
 interface LeadItem {
@@ -134,10 +135,9 @@ export default function FollowUpsScreen() {
                   ))}
                 </View>
 
-                <Text style={s.label}>NEXT FOLLOW-UP (DD-MM-YYYY)</Text>
-                <View style={s.row}>
-                  <TextInput style={s.input} value={dates[lead.leadId] ?? ''} onChangeText={value => setDates(previous => ({ ...previous, [lead.leadId]: value }))} placeholder="25-12-2026" placeholderTextColor="#98a59f" keyboardType="numbers-and-punctuation" />
-                  <Pressable style={s.save} disabled={busy} onPress={() => saveDate(lead.leadId)}><Text style={s.saveText}>Save</Text></Pressable>
+                <View style={[s.row, { alignItems: 'flex-end' }]}>
+                  <View style={s.flex}><DateField label="Next follow-up" value={dates[lead.leadId] ?? ''} onChange={value => setDates(previous => ({ ...previous, [lead.leadId]: value }))} placeholder="Select a date" /></View>
+                  <Pressable style={[s.save, { marginBottom: 12 }]} disabled={busy} onPress={() => saveDate(lead.leadId)}><Text style={s.saveText}>Save</Text></Pressable>
                 </View>
 
                 {lead.followUp.notes.slice(-2).map((note, index) => <Text key={index} style={s.note}>{note.text}</Text>)}

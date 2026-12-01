@@ -98,6 +98,9 @@ export default function CreditHistoryScreen() {
                 <View style={[st.dot, { backgroundColor: isGrant ? c.mint : '#fbeee4' }]}><Text style={[st.dotText, { color: isGrant ? c.greenText : '#b45a2a' }]}>{isGrant ? '+' : '−'}</Text></View>
                 <View style={{ flex: 1 }}>
                   <Text style={st.rowTitle}>{SOURCE_LABEL[entry.source] || entry.source}</Text>
+                  {!!entry.project?.title && <Text style={st.leadName} numberOfLines={2}>{entry.project.title}</Text>}
+                  {!!(entry.project?.city || entry.project?.category) && <Text style={st.meta}>{[entry.project.city, entry.project.category].filter(Boolean).join(' · ')}</Text>}
+                  {!!entry.orderId && !entry.project && <Text style={st.meta}>Order {entry.orderId}</Text>}
                   <Text style={st.meta}>{dateText(entry.createdAt)}{entry.wallet ? ` · ${entry.wallet === 'BONUS' ? 'Bonus' : 'Plan'} wallet` : ''}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
@@ -140,4 +143,5 @@ const st = StyleSheet.create({
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   dotText: { fontSize: 14.5, fontWeight: '800' },
   rowTitle: { color: c.ink, fontSize: 13.5, fontWeight: '800' },
+  leadName: { color: c.body, fontSize: 12.5, fontWeight: '700', marginTop: 1 },
 });

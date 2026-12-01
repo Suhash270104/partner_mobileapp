@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { CollectionMethod, partnerApi, TechnicianBookingRecord } from '../../../lib/partnerApi';
 import { CancelSheet, colors, OtpBoxes, PhotoStrip, ScopeSheet } from '../../../components/technician/jobUi';
+import { resolveMediaUrl } from '../../../lib/partnerApi';
 
 type Collection = CollectionMethod | 'ONLINE_LATER';
 
@@ -275,7 +276,7 @@ export default function TechnicianJobScreen() {
         {before.length > 0 && <View style={styles.card}>
           <Text style={styles.eyebrow}>Before work · {before.length} uploaded</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
-            {before.map((photo, index) => <Image key={photo.imageId || index} source={{ uri: photo.url }} style={styles.thumb} />)}
+            {before.map((photo, index) => <Image key={photo.imageId || index} source={{ uri: resolveMediaUrl(photo.url) }} style={styles.thumb} />)}
           </ScrollView>
         </View>}
         <View style={styles.card}>
@@ -307,8 +308,8 @@ export default function TechnicianJobScreen() {
         {(before.length > 0 || after.length > 0) && <View style={styles.card}>
           <Text style={styles.cardTitle}>Execution review & evidence</Text>
           <View style={styles.evidenceRow}>
-            {!!before[0] && <View style={styles.flex}><Image source={{ uri: before[0].url }} style={styles.evidence} /><Text style={styles.caption}>Before</Text></View>}
-            {!!after[0] && <View style={styles.flex}><Image source={{ uri: after[0].url }} style={styles.evidence} /><Text style={styles.caption}>After</Text></View>}
+            {!!before[0] && <View style={styles.flex}><Image source={{ uri: resolveMediaUrl(before[0].url) }} style={styles.evidence} /><Text style={styles.caption}>Before</Text></View>}
+            {!!after[0] && <View style={styles.flex}><Image source={{ uri: resolveMediaUrl(after[0].url) }} style={styles.evidence} /><Text style={styles.caption}>After</Text></View>}
           </View>
           <Text style={styles.muted}>{before.length} before · {after.length} after photos on file</Text>
           {!!job.jobDocumentation?.workSummaryNote && <Text style={styles.problem}>{job.jobDocumentation.workSummaryNote}</Text>}

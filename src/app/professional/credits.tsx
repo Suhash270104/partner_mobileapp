@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +33,10 @@ export default function BuyCreditsScreen() {
   const [buying, setBuying] = useState<string | null>(null);
   const [order, setOrder] = useState<CashfreeOrder | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  // Set once the backend confirms the payment: shown as a full-screen confirmation.
+  const closingPlanId = useRef('');
+  const closingCredits = useRef(0);
+  const [paidPlan, setPaidPlan] = useState<{ name: string; credits: number } | null>(null);
   const [phoneAsk, setPhoneAsk] = useState<{ plan: PublicPlan; credits: number } | null>(null);
   const [phone, setPhone] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -81,6 +85,8 @@ export default function BuyCreditsScreen() {
         ...(checkoutPhone ? { checkoutPhone } : {}),
       });
       if (!created.success || !created.paymentSessionId) throw new Error(created.message || 'Unable to start payment. Please try again.');
+      closingPlanId.current = plan.id;
+      closingCredits.current = creditCount;
       setOrder(created);
     } catch (cause) {
       if (cause instanceof PartnerApiError && cause.code === 'PHONE_REQUIRED') { setPhoneAsk({ plan, credits: creditCount }); setBuying(null); return; }
@@ -101,7 +107,9 @@ export default function BuyCreditsScreen() {
     try {
       const result = await partnerApi.verifyCashfreeOrder(closing.orderId, 'designer');
       if (result.status === 'PAID') {
-        setNotice({ ok: true, text: 'Payment successful - your plan and credits are updated.' });
+        const bought = plans.find(plan => plan.id === closingPlanId.current);
+        setPaidPlan({ name: bought?.name || 'Your plan', credits: closingCredits.current });
+        setNotice(null);
         setPicked({});
       } else if (result.status === 'PENDING') {
         setNotice({ ok: true, text: 'Your payment is still processing. Credits will appear once it is confirmed.' });
@@ -128,6 +136,27 @@ export default function BuyCreditsScreen() {
     if (bonus === null) return `${credits.toLocaleString('en-IN')} lead credits available`;
     return `${credits.toLocaleString('en-IN')} lead credits · ${bonus} free welcome unlocks left`;
   }, [credits, bonus]);
+
+  if (paidPlan) {
+    return (
+      <SafeAreaView style={st.successSafe}>
+        <View style={st.successBody}>
+          <View style={st.successBadge}><Icon name="check" size={44} color="#fff" strokeWidth={2.6} /></View>
+          <Text style={st.successTitle}>Payment successful</Text>
+          <Text style={st.successCopy}>{paidPlan.name} is active. {paidPlan.credits > 0 ? `${paidPlan.credits.toLocaleString('en-IN')} lead credits are` : 'Your lead credits are'} added to your account.</Text>
+          <View style={st.successCard}>
+            <Text style={st.successLabel}>CREDITS AVAILABLE NOW</Text>
+            <Text style={st.successValue}>{credits === null ? '—' : credits.toLocaleString('en-IN')}</Text>
+          </View>
+        </View>
+        <View style={st.successActions}>
+          <Pressable style={st.successPrimary} onPress={() => { setPaidPlan(null); router.navigate('/professional/find-projects' as never); }} accessibilityRole="button"><Text style={st.successPrimaryText}>Browse leads</Text></Pressable>
+          <Pressable style={st.successGhost} onPress={() => { setPaidPlan(null); router.navigate('/professional/credit-history' as never); }} accessibilityRole="button"><Text style={st.successGhostText}>View credit history</Text></Pressable>
+          <Pressable onPress={() => setPaidPlan(null)} hitSlop={10} accessibilityRole="button"><Text style={st.successLink}>Back to plans</Text></Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={st.safe} edges={['top']}>
@@ -255,6 +284,20 @@ const st = StyleSheet.create({
   curName: { fontSize: 22, fontWeight: '800', color: '#fff', marginTop: 6 },
   curCopy: { fontSize: 11.5, color: '#c3dccf', marginTop: 6 },
   historyLink: { fontSize: 12.5, fontWeight: '800', color: '#fff', marginTop: 12 },
+  successSafe: { flex: 1, backgroundColor: c.bg, padding: 24 },
+  successBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  successBadge: { width: 96, height: 96, borderRadius: 48, backgroundColor: c.greenText, alignItems: 'center', justifyContent: 'center' },
+  successTitle: { fontSize: 24, fontWeight: '800', color: c.ink, marginTop: 6 },
+  successCopy: { fontSize: 14, color: c.body, textAlign: 'center', lineHeight: 21, paddingHorizontal: 12 },
+  successCard: { alignSelf: 'stretch', backgroundColor: c.green, borderRadius: 20, padding: 18, alignItems: 'center', marginTop: 10 },
+  successLabel: { fontSize: 10.5, fontWeight: '800', color: '#9cc9b6', letterSpacing: 0.6 },
+  successValue: { fontSize: 34, fontWeight: '800', color: '#fff', marginTop: 4 },
+  successActions: { gap: 12, alignItems: 'center', paddingBottom: 8 },
+  successPrimary: { alignSelf: 'stretch', backgroundColor: c.green, borderRadius: 14, height: 52, alignItems: 'center', justifyContent: 'center' },
+  successPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  successGhost: { alignSelf: 'stretch', backgroundColor: c.greenSoft, borderRadius: 14, height: 52, alignItems: 'center', justifyContent: 'center' },
+  successGhostText: { color: c.green, fontWeight: '800', fontSize: 15 },
+  successLink: { color: c.muted, fontWeight: '700', fontSize: 13, paddingVertical: 6 },
   notice: { borderRadius: 14, padding: 12 },
   noticeOk: { backgroundColor: c.greenSoft },
   noticeBad: { backgroundColor: c.redSoft },

@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { partnerApi } from '../../../lib/partnerApi';
 import { generatedFileName, normalizeMime } from '../../../lib/professionalOnboarding';
 import { c, ErrorText, Field } from '../../professional/onboardingUi';
+import { resolveMediaUrl } from '../../../lib/partnerApi';
 
 // Designer side of the desktop ProcurementWorkspace. A procurement request and a purchase order are the
 // same PurchaseOrder record at different statuses: request → approve → order → delivered.
@@ -192,7 +193,7 @@ export function ProcurementTab({ projectId }: { projectId: string }) {
               {order.lineItems.map((line, index) => <Text key={`${line.name}-${index}`} style={s.sub}>{line.qty} × {line.name} — {inr(line.total)}</Text>)}
               {!!order.expectedDate && <Text style={s.sub}>Expected {new Date(order.expectedDate).toLocaleDateString()}</Text>}
               {!!order.deliveredAt && <Text style={s.sub}>Delivered {new Date(order.deliveredAt).toLocaleDateString()}</Text>}
-              {!!order.deliveryPhotos?.length && <View style={s.photos}>{order.deliveryPhotos.map(uri => <Image key={uri} source={{ uri }} style={s.photo} />)}</View>}
+              {!!order.deliveryPhotos?.length && <View style={s.photos}>{order.deliveryPhotos.map(uri => <Image key={uri} source={{ uri: resolveMediaUrl(uri) }} style={s.photo} />)}</View>}
 
               {!order.vendorId && order.status === 'requested' && vendors.length > 0 && (
                 <View style={{ gap: 6 }}>

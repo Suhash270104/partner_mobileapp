@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon';
 import {
   partnerApi,
   PartnerApiError,
+  resolveMediaUrl,
   TechnicianBookingRecord,
   TechnicianEarningsRecord,
   TechnicianKycState,
@@ -25,19 +26,11 @@ const money = (amount: number | null | undefined) => new Intl.NumberFormat('en-I
   maximumFractionDigits: 0,
 }).format(amount ?? 0);
 
-const SLA_WINDOW_MS = 10 * 60 * 1000;
 const publicSite = process.env.EXPO_PUBLIC_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
 
-function useCountdown(deadline: number | null, key: string) {
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  useEffect(() => {
-    if (!deadline) return;
-    const tick = () => setSecondsLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)));
-    const first = setTimeout(tick, 0);
-    const interval = setInterval(tick, 1000);
-    return () => { clearTimeout(first); clearInterval(interval); };
-  }, [deadline, key]);
-  return deadline ? secondsLeft : null;
+function incomingList(result: { booking: TechnicianBookingRecord | null; bookings?: TechnicianBookingRecord[] }) {
+  // Older servers only send the single `booking`.
+  return result.bookings ?? (result.booking ? [result.booking] : []);
 }
 
 function bookingId(booking: TechnicianBookingRecord) {
@@ -64,7 +57,7 @@ export default function TechnicianDashboardScreen() {
   const [tab, setTab] = useState<DashboardTab>('jobs');
   const [jobFilter, setJobFilter] = useState<JobFilter>('all');
   const [profile, setProfile] = useState<TechnicianProfileRecord | null>(null);
-  const [incoming, setIncoming] = useState<TechnicianBookingRecord | null>(null);
+  const [incomingJobs, setIncomingJobs] = useState<TechnicianBookingRecord[]>([]);
   const [activeJobs, setActiveJobs] = useState<TechnicianBookingRecord[]>([]);
   const [earnings, setEarnings] = useState<TechnicianEarningsRecord | null>(null);
   const [history, setHistory] = useState<TechnicianBookingRecord[]>([]);
@@ -97,7 +90,7 @@ export default function TechnicianDashboardScreen() {
         partnerApi.technicianActiveJobs(),
       ]);
       setProfile(profileResult.technician);
-      setIncoming(incomingResult.booking);
+      setIncomingJobs(incomingList(incomingResult));
       setActiveJobs(activeResult.bookings);
       setCoreLoaded(true);
       if (includeEarnings || !kycLoaded.current) {
@@ -135,7 +128,7 @@ export default function TechnicianDashboardScreen() {
   const loadJobs = useCallback(async () => {
     try {
       const [incomingResult, activeResult] = await Promise.all([partnerApi.technicianIncomingJob(), partnerApi.technicianActiveJobs()]);
-      setIncoming(incomingResult.booking);
+      setIncomingJobs(incomingList(incomingResult));
       setActiveJobs(activeResult.bookings);
     } catch {
       // transient poll failure
@@ -204,9 +197,8 @@ export default function TechnicianDashboardScreen() {
     }
   }
 
-  async function respondToJob(action: 'accept' | 'reject') {
-    if (!incoming) return;
-    const id = bookingId(incoming);
+  async function respondToJob(booking: TechnicianBookingRecord, action: 'accept' | 'reject') {
+    const id = bookingId(booking);
     if (!id) {
       setApiError('This dispatch is missing its booking reference. Refresh and try again.');
       return;
@@ -229,6 +221,7 @@ export default function TechnicianDashboardScreen() {
       await loadCore();
     } catch (error) {
       setApiError(errorMessage(error, `Could not ${action} this dispatch.`));
+      void loadCore(); // e.g. someone else already took it: drop it from the list
     } finally {
       setJobBusy('');
     }
@@ -305,10 +298,6 @@ export default function TechnicianDashboardScreen() {
   useEffect(() => {
     if (kycDeclined) router.replace('/technician/kyc');
   }, [kycDeclined]);
-  const incomingId = incoming ? bookingId(incoming) : '';
-  const myQueueEntry = incoming?.candidateTechnicianQueue?.find(entry => String(entry.technicianId) === String(profile?._id || profile?.id) && entry.status === 'PENDING');
-  const slaDeadline = myQueueEntry?.assignedAt ? new Date(myQueueEntry.assignedAt).getTime() + SLA_WINDOW_MS : null;
-  const secondsLeft = useCountdown(slaDeadline, incomingId);
 
   // Banner state, mirroring TechnicianDashboardView.tsx. Identity verification drives what the
   // technician has to DO next; EXEMPT accounts predate KYC and are never nagged.
@@ -452,8 +441,8 @@ export default function TechnicianDashboardScreen() {
 
           {jobFilter !== 'active' && <>
             <Text style={styles.sectionTitle}>Incoming dispatch</Text>
-            {incoming
-              ? <IncomingJobCard booking={incoming} secondsLeft={secondsLeft} busy={jobBusy !== ''} onNavigate={() => void openNavigation(incoming)} onAccept={() => void respondToJob('accept')} onPass={() => void respondToJob('reject')} />
+            {incomingJobs.length > 0
+              ? incomingJobs.map(job => <IncomingJobCard key={bookingId(job)} booking={job} busy={jobBusy !== ''} onNavigate={() => void openNavigation(job)} onAccept={() => void respondToJob(job, 'accept')} onPass={() => void respondToJob(job, 'reject')} />)
               : coreLoaded ? <EmptyCard title="No incoming dispatches" detail={online ? 'New job offers will appear here.' : 'Go online when you are ready to receive job offers.'} /> : null}
           </>}
 
@@ -555,7 +544,7 @@ export default function TechnicianDashboardScreen() {
           <SectionHeading title="Technician profile" detail="Your saved onboarding and service details." />
           <View style={styles.profileHero}>
             {profile?.profilePhoto || profile?.liveSelfieUrl
-              ? <Image source={{ uri: profile.profilePhoto || profile.liveSelfieUrl }} style={styles.profilePhoto} />
+              ? <Image source={{ uri: resolveMediaUrl(profile.profilePhoto || profile.liveSelfieUrl) }} style={styles.profilePhoto} />
               : <View style={[styles.profilePhoto, styles.profilePhotoFallback]}><Text style={styles.avatarText}>{initials}</Text></View>}
             <View style={styles.flex}>
               <Text style={styles.name}>{name}</Text>
@@ -702,9 +691,8 @@ function SectionHeading({ title, detail }: { title: string; detail: string }) {
   </View>;
 }
 
-function IncomingJobCard({ booking, secondsLeft, busy, onNavigate, onAccept, onPass }: {
+function IncomingJobCard({ booking, busy, onNavigate, onAccept, onPass }: {
   booking: TechnicianBookingRecord;
-  secondsLeft: number | null;
   busy: boolean;
   onNavigate: () => void;
   onAccept: () => void;
@@ -715,10 +703,7 @@ function IncomingJobCard({ booking, secondsLeft, busy, onNavigate, onAccept, onP
   const title = booking.serviceSnapshot?.title || booking.serviceCategory || 'Service request';
   return <View style={styles.incomingCard}>
     <View style={styles.incomingEyebrow}>
-      <Text style={styles.incomingEyebrowText}>INCOMING JOB OFFER · 10-MIN SLA</Text>
-      {secondsLeft != null
-        ? <Text style={[styles.incomingStatus, styles.countdown]}>{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</Text>
-        : <Text style={styles.incomingStatus}>{statusLabel(booking.status)}</Text>}
+      <Text style={styles.incomingEyebrowText}>INCOMING JOB OFFER · FIRST TO ACCEPT GETS IT</Text>
     </View>
     {typeof address?.lat === 'number' && typeof address.lng === 'number' && <Pressable onPress={onNavigate} style={styles.gpsRow}>
       <Text style={styles.gpsText}>GPS {address.lat.toFixed(5)}, {address.lng.toFixed(5)}</Text>
@@ -794,6 +779,12 @@ function ActiveJobCard({ booking, busy, onOpen, onStartTravel, onNavigate, onCal
   </View>;
 }
 
+function EvidenceThumb({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <View style={[styles.evidenceThumb, { alignItems: 'center', justifyContent: 'center' }]}><Text style={styles.muted}>No preview</Text></View>;
+  return <Image source={{ uri: resolveMediaUrl(url) }} style={styles.evidenceThumb} resizeMode="cover" onError={() => setFailed(true)} />;
+}
+
 function HistoryCard({ booking }: { booking: TechnicianBookingRecord }) {
   const [open, setOpen] = useState(false);
   const before = booking.jobDocumentation?.beforePhotos || [];
@@ -817,8 +808,8 @@ function HistoryCard({ booking }: { booking: TechnicianBookingRecord }) {
       <Text style={styles.evidenceButtonText}>{open ? 'Hide evidence & work notes' : 'View evidence & work notes'}</Text>
     </Pressable>}
     {open && <View style={styles.evidenceBox}>
-      {before.length > 0 && <><Text style={styles.metricLabel}>BEFORE WORK</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceThumbs}>{before.map((photo, index) => <Image key={photo.imageId || index} source={{ uri: photo.url }} style={styles.evidenceThumb} />)}</ScrollView></>}
-      {after.length > 0 && <><Text style={styles.metricLabel}>AFTER REPAIR</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceThumbs}>{after.map((photo, index) => <Image key={photo.imageId || index} source={{ uri: photo.url }} style={styles.evidenceThumb} />)}</ScrollView></>}
+      {before.length > 0 && <><Text style={styles.metricLabel}>BEFORE WORK</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceThumbs}>{before.map((photo, index) => <EvidenceThumb key={photo.imageId || index} url={photo.url} />)}</ScrollView></>}
+      {after.length > 0 && <><Text style={styles.metricLabel}>AFTER REPAIR</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceThumbs}>{after.map((photo, index) => <EvidenceThumb key={photo.imageId || index} url={photo.url} />)}</ScrollView></>}
       {!!note && <Text style={styles.muted}>{note}</Text>}
     </View>}
   </View>;
