@@ -3,9 +3,10 @@ import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import type * as NotificationsTypes from 'expo-notifications';
 import { isExpoGo } from '../lib/runtime';
+import { partnerApi } from '../lib/partnerApi';
 // Registers the background location task as soon as the app loads (Android can start it headless).
 import '../lib/technicianBackgroundLocation';
 import { fontAssets } from '../theme/typography';
@@ -33,8 +34,32 @@ function usePartnerNotificationNavigation() {
         }),
       });
 
+      // Accept / Decline buttons on a job-offer notification (the backend sends categoryId 'job_offer').
+      // They open the app and answer the offer straight away, so the technician does not have to find it.
+      void Notifications.setNotificationCategoryAsync('job_offer', [
+        { identifier: 'accept', buttonTitle: 'Accept', options: { opensAppToForeground: true } },
+        { identifier: 'reject', buttonTitle: 'Decline', options: { opensAppToForeground: true, isDestructive: true } },
+      ]).catch(() => undefined);
+
+      const answerOffer = async (bookingId: string, action: 'accept' | 'reject') => {
+        try {
+          await partnerApi.respondToTechnicianJob(bookingId, action);
+          Alert.alert(action === 'accept' ? 'Job accepted' : 'Job declined', action === 'accept' ? 'It is now in your active jobs.' : 'Thanks, we will offer it to others.');
+        } catch (error) {
+          Alert.alert('Could not answer this job', error instanceof Error ? error.message : 'Please open My Jobs and try again.');
+        }
+      };
+
       const openOnboarding = (response: NotificationsTypes.NotificationResponse | null) => {
-        const screen = response?.notification.request.content.data?.screen;
+        const data = response?.notification.request.content.data;
+        const action = response?.actionIdentifier;
+        if ((action === 'accept' || action === 'reject') && data?.event === 'job_offered' && typeof data.bookingId === 'string') {
+          void answerOffer(data.bookingId, action);
+          router.push('/technician/dashboard' as never);
+          void Notifications.clearLastNotificationResponse();
+          return;
+        }
+        const screen = data?.screen;
         if (screen === 'technician-setup') {
           router.push('/technician/setup');
           void Notifications.clearLastNotificationResponse();

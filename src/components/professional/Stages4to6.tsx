@@ -23,6 +23,7 @@ import {
 } from '../../lib/professionalOnboarding';
 import { c, Card, Chip, ChoiceCard, ErrorText, Field, Grid2, KaiCard, OptionTile, Question, Row, Segmented, Stepper, YesNo } from './onboardingUi';
 import type { StageProps } from './Stages1to3';
+import { resolveMediaUrl } from '../../lib/partnerApi';
 
 const message = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
@@ -157,7 +158,7 @@ export function Stage4({ data, update, onUploading }: StageProps) {
           <View style={s.thumbs}>
             {images.map((url, index) => (
               <View key={`${url}-${index}`} style={s.thumb}>
-                <Image source={{ uri: url }} style={s.thumbImg} />
+                <Image source={{ uri: resolveMediaUrl(url) }} style={s.thumbImg} />
                 <Pressable style={s.thumbRemove} onPress={() => removeImage(index)} accessibilityLabel={`Remove portfolio image ${index + 1}`}><Text style={s.thumbRemoveText}>×</Text></Pressable>
               </View>
             ))}

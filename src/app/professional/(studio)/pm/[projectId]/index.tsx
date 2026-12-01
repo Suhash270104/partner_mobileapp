@@ -10,6 +10,7 @@ import {
 import { canSeeMoney, pmApi, type PmOverview } from '../../../../../lib/pm/api';
 import { can } from '../../../../../lib/pm/permissions';
 import { FormSheet } from '../../../../../components/pm/PmKit';
+import { Sheet } from '../../../../../components/studio/Sheet';
 import type { ExecutionStage } from '../../../../../lib/pm/api';
 
 // Project home: stage, health, progress, what needs attention and the way into every part of the workspace.
@@ -20,6 +21,7 @@ export default function ProjectHomeScreen() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [stageOpen, setStageOpen] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
   const [stagePick, setStagePick] = useState<ExecutionStage>('planning');
   const [stageReason, setStageReason] = useState('');
 
@@ -50,7 +52,11 @@ export default function ProjectHomeScreen() {
           <Text style={s.heroTitle} numberOfLines={2}>{title}</Text>
           {!!subtitle && <Text style={s.heroSub} numberOfLines={1}>{subtitle}</Text>}
         </View>
-        {health && <Pill text={`● ${health.label}`} tone={health.tone} />}
+        {health && (
+          <Pressable onPress={() => setHealthOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${health.label}. Show why`}>
+            <Pill text={`● ${health.label} ›`} tone={health.tone} />
+          </Pressable>
+        )}
       </View>
       <View style={s.stepper}>
         {STAGES.map((stage, index) => <View key={stage} style={[s.step, index <= STAGES.indexOf(exec.stage as (typeof STAGES)[number]) && (exec.health === 'delayed' ? s.stepLate : s.stepOn)]} />)}
@@ -173,6 +179,25 @@ export default function ProjectHomeScreen() {
           )}
         </>
       )}
+      <Sheet visible={healthOpen} title={health ? `Why this project is ${health.label.toLowerCase()}` : 'Project health'} eyebrow="PROJECT HEALTH" onClose={() => setHealthOpen(false)}>
+        <View style={{ gap: 10 }}>
+          {exec && (
+            <Card>
+              <Muted>Progress</Muted>
+              <Text style={s.value}>{Math.round(exec.progressPct ?? 0)}% done{typeof exec.plannedPct === 'number' ? ` · planned ${Math.round(exec.plannedPct)}%` : ''}</Text>
+              {typeof exec.plannedPct === 'number' && (exec.progressPct ?? 0) < exec.plannedPct && <Muted>{Math.round(exec.plannedPct - (exec.progressPct ?? 0))}% behind the plan.</Muted>}
+              {!!exec.baselineEnd && <Muted>Handover: planned {shortDate(exec.baselineEnd)}{exec.projectedEnd && exec.projectedEnd !== exec.baselineEnd ? ` · now expected ${shortDate(exec.projectedEnd)}` : ''}</Muted>}
+            </Card>
+          )}
+          {(data?.attention || []).length > 0
+            ? (data?.attention || []).map((item, index) => (
+              <Alert key={`${item.type}-${item.entityId || index}`} tone={item.severity === 'high' ? 'bad' : 'warn'} text={`${item.title}${item.waitingDays ? ` (${item.waitingDays} day${item.waitingDays === 1 ? '' : 's'})` : ''}`}
+                action={['money', 'payments', 'plan', 'activities', 'changes'].includes(item.target) ? { label: 'Open', onPress: () => { setHealthOpen(false); goTarget(item.target); } } : undefined} />
+            ))
+            : <Muted>Nothing specific is flagged right now. Health is worked out from progress against the plan and the dates of tasks and payments.</Muted>}
+          <Btn label="Close" kind="ghost" onPress={() => setHealthOpen(false)} />
+        </View>
+      </Sheet>
       <FormSheet visible={stageOpen} title="Project stage" eyebrow="STAGE" submitLabel="Save stage" onClose={() => setStageOpen(false)} submit={async () => {
         if (stagePick === exec?.stage) return 'Pick a different stage.';
         await pmApi.setStage(id, stagePick, stageReason.trim() || undefined); setStageOpen(false); await silentReload();

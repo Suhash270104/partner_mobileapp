@@ -14,6 +14,7 @@ import { c, ErrorText, Field } from '../../../components/professional/onboarding
 import { EditableRow } from '../../../components/studio/EditableRow';
 import { Sheet } from '../../../components/studio/Sheet';
 import { useStudio } from '../../../components/studio/StudioContext';
+import { resolveMediaUrl } from '../../../lib/partnerApi';
 
 type Doc = Record<string, unknown>;
 
@@ -136,7 +137,7 @@ export default function ProfileScreen() {
           <View style={s.grid}>
             {images.map((uri, index) => (
               <View key={`${uri}-${index}`} style={s.thumb}>
-                <Image source={{ uri }} style={s.thumbImg} />
+                <Image source={{ uri: resolveMediaUrl(uri) }} style={s.thumbImg} />
                 <Pressable style={s.thumbRemove} onPress={() => removeImage(index)} accessibilityLabel="Remove image"><Text style={s.thumbRemoveText}>×</Text></Pressable>
               </View>
             ))}
@@ -384,7 +385,7 @@ function SubmissionsPanel() {
         <Field label="MATERIALS USED (COMMA SEPARATED)" value={form.materials} onChangeText={set('materials')} placeholder="Wood, Stone, Glass" />
         <Field label="SERVICES DELIVERED (COMMA SEPARATED)" value={form.services} onChangeText={set('services')} placeholder="Interior Design, Execution" />
         <Text style={s.label}>IMAGES ({images.length})</Text>
-        <View style={s.grid}>{images.map((uri, index) => <View key={`${uri}-${index}`} style={s.thumb}><Image source={{ uri }} style={s.thumbImg} /><Pressable style={s.thumbRemove} onPress={() => setImages(previous => previous.filter((_, position) => position !== index))}><Text style={s.thumbRemoveText}>×</Text></Pressable></View>)}</View>
+        <View style={s.grid}>{images.map((uri, index) => <View key={`${uri}-${index}`} style={s.thumb}><Image source={{ uri: resolveMediaUrl(uri) }} style={s.thumbImg} /><Pressable style={s.thumbRemove} onPress={() => setImages(previous => previous.filter((_, position) => position !== index))}><Text style={s.thumbRemoveText}>×</Text></Pressable></View>)}</View>
         <Pressable style={s.outline} disabled={busy} onPress={() => void pick()}><Text style={s.outlineText}>＋ Add images</Text></Pressable>
         {!!error && <ErrorText>{error}</ErrorText>}
         <Pressable style={[s.solid, { marginTop: 12 }, (busy || !form.title.trim()) && { opacity: 0.6 }]} disabled={busy || !form.title.trim()} onPress={() => void submit()}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={s.solidText}>{editingId ? 'Save & Resubmit' : 'Submit for Review'}</Text>}</Pressable>

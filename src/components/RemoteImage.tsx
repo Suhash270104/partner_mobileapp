@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, View, type ImageProps, type StyleProp, type ImageStyle } from 'react-native';
+import { jpegSafeUrl } from '../lib/partnerApi';
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || '').trim().replace(/\/+$/, '');
 const ORIGIN = API_BASE.replace(/\/api$/, '');
@@ -20,7 +21,7 @@ export function resolveImageUrl(value?: string | null): string | null {
   else if (url.startsWith('/')) { if (!ORIGIN) return null; url = `${ORIGIN}${url}`; }
   else if (!/^https?:\/\//i.test(url)) { if (!ORIGIN) return null; url = `${ORIGIN}/${url}`; }
   if (/^http:\/\//i.test(url) && !/^http:\/\/(localhost|127\.|10\.|192\.168\.)/i.test(url)) url = url.replace(/^http:/i, 'https:');
-  return url.replace(/ /g, '%20');
+  return jpegSafeUrl(url.replace(/ /g, '%20'));
 }
 
 type Props = Omit<ImageProps, 'source'> & { uri?: string | null; style?: StyleProp<ImageStyle>; fallback?: React.ReactNode };

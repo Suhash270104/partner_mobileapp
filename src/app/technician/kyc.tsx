@@ -182,7 +182,7 @@ export default function TechnicianKycScreen() {
               <View style={styles.statusHeader}>
                 <View>
                   <Text style={styles.eyebrow}>VERIFICATION STATUS</Text>
-                  <StatusBadge status={statusLabel(status).toUpperCase()} tone={verified ? 'success' : inReview ? 'warning' : declined ? 'danger' : 'info'} />
+                  <StatusBadge status={verified ? 'VERIFIED' : statusLabel(status).toUpperCase()} tone={verified ? 'success' : inReview ? 'warning' : declined ? 'danger' : 'info'} />
                 </View>
                 <View style={styles.record}>
                   <Text style={styles.eyebrow}>PROFILE RECORD</Text>

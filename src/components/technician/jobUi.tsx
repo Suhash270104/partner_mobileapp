@@ -5,6 +5,7 @@ import type { TextInputInstance } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { JobPhoto, JobPhotoPhase, partnerApi, TECHNICIAN_CANCEL_REASONS, TechnicianBookingRecord } from '../../lib/partnerApi';
 import { uploadJobPhoto } from '../../lib/technicianJobPhotoUpload';
+import { resolveMediaUrl } from '../../lib/partnerApi';
 
 export const colors = {
   forest: '#07523e',
@@ -78,7 +79,7 @@ export function PhotoStrip({ bookingId, phase, photos, minRequired, label, onUpl
       <Text style={[ui.countPill, satisfied ? ui.countOk : ui.countWarn]}>{count} of {minRequired} required</Text>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.photoRow}>
-      {photos.map((photo, index) => <Image key={photo.imageId || photo.url || index} source={{ uri: photo.url }} style={ui.photo} />)}
+      {photos.map((photo, index) => <Image key={photo.imageId || photo.url || index} source={{ uri: resolveMediaUrl(photo.url) }} style={ui.photo} />)}
       <Pressable disabled={uploading} onPress={() => void capture()} style={[ui.photoAdd, uploading && ui.disabled]} accessibilityLabel={`Add ${phase} photo`}>
         {uploading ? <ActivityIndicator color={colors.forest} /> : <>
           <Text style={ui.photoAddIcon}>{satisfied ? '✓' : '◉'}</Text>
