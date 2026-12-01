@@ -7,6 +7,7 @@ module.exports = () => {
     ...staticConfig,
     expo: {
       ...staticConfig.expo,
+      plugins: [...(staticConfig.expo.plugins || []), 'expo-image'],
       extra: { ...staticConfig.expo.extra, googleMapsConfigured: Boolean(googleMapsApiKey) },
       ...(googleMapsApiKey
         ? {

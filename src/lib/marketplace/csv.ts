@@ -11,6 +11,11 @@ export const BULK_CSV_COLUMNS = [
   'Low Stock Alert', 'Min Order Qty', 'Tags (comma separated)', 'Photo URLs (comma separated)', 'Status (published/draft)',
 ] as const;
 
+/** Header-only template. Merchants add one product per row beneath these importer-recognized columns. */
+export function productCsvTemplate(): string {
+  return `\uFEFF${BULK_CSV_COLUMNS.join(',')}\r\n`;
+}
+
 export function parseCsv(source: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = '', quoted = false;

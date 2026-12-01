@@ -5,7 +5,7 @@ import type { Review } from '../../lib/marketplace/types';
 
 export function StarRow({ rating, size = 16 }: { rating: number; size?: number }) {
   return <View style={{ flexDirection: 'row', gap: 2 }} accessibilityLabel={`${rating} out of 5 stars`}>
-    {[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={size} color={n <= Math.round(rating) ? '#e0a82e' : '#d5dcd8'} />)}
+    {[1, 2, 3, 4, 5].map(n => <Icon key={n} name={n <= Math.round(rating) ? 'starFilled' : 'star'} size={size} color={n <= Math.round(rating) ? '#e0a82e' : '#d5dcd8'} />)}
   </View>;
 }
 

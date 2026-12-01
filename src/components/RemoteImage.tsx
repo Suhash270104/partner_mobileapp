@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Image, View, type ImageProps, type StyleProp, type ImageStyle } from 'react-native';
-import { jpegSafeUrl } from '../lib/partnerApi';
+import { View, type StyleProp, type ImageStyle } from 'react-native';
+import { Image } from 'expo-image';
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || '').trim().replace(/\/+$/, '');
 const ORIGIN = API_BASE.replace(/\/api$/, '');
 
 /**
- * Backend image URLs arrive in several shapes. React Native's <Image> renders every bad one as a silent blank:
+ * Backend image URLs arrive in several shapes, and a bad one would otherwise show as a silent blank:
  *  - relative paths ("/uploads/a.jpg")  -> resolved against the API origin
  *  - protocol-less ("//cdn.x/a.jpg")     -> https
  *  - plain http:// (blocked by Android release builds' cleartext policy) -> https
@@ -21,13 +21,19 @@ export function resolveImageUrl(value?: string | null): string | null {
   else if (url.startsWith('/')) { if (!ORIGIN) return null; url = `${ORIGIN}${url}`; }
   else if (!/^https?:\/\//i.test(url)) { if (!ORIGIN) return null; url = `${ORIGIN}/${url}`; }
   if (/^http:\/\//i.test(url) && !/^http:\/\/(localhost|127\.|10\.|192\.168\.)/i.test(url)) url = url.replace(/^http:/i, 'https:');
-  return jpegSafeUrl(url.replace(/ /g, '%20'));
+  return url.replace(/ /g, '%20');
 }
 
-type Props = Omit<ImageProps, 'source'> & { uri?: string | null; style?: StyleProp<ImageStyle>; fallback?: React.ReactNode };
+type Props = {
+  uri?: string | null; style?: StyleProp<ImageStyle>; fallback?: React.ReactNode;
+  resizeMode?: 'cover' | 'contain'; accessibilityLabel?: string; onError?: () => void;
+};
 
-/** Image that normalizes backend URLs and shows a neutral placeholder (or `fallback`) instead of a blank box when loading fails. */
-export function RemoteImage({ uri, style, fallback, onError, ...rest }: Props) {
+/**
+ * Image that normalizes backend URLs and shows a neutral placeholder (or `fallback`) instead of a blank box when loading fails.
+ * It uses expo-image, which brings its own AVIF decoder on Android, so stored AVIF photos do not depend on the phone's Android version.
+ */
+export function RemoteImage({ uri, style, fallback, resizeMode = 'cover', accessibilityLabel, onError }: Props) {
   const resolved = resolveImageUrl(uri);
   const [failedUri, setFailedUri] = useState<string | null>(null);
   if (!resolved || failedUri === resolved) {
@@ -36,13 +42,14 @@ export function RemoteImage({ uri, style, fallback, onError, ...rest }: Props) {
   }
   return (
     <Image
-      {...rest}
       source={{ uri: resolved }}
       style={style}
+      contentFit={resizeMode}
+      accessibilityLabel={accessibilityLabel}
       onError={event => {
-        if (__DEV__) console.warn('[image] failed to load', resolved, event.nativeEvent?.error);
+        if (__DEV__) console.warn('[image] failed to load', resolved, event.error);
         setFailedUri(resolved);
-        onError?.(event);
+        onError?.();
       }}
     />
   );

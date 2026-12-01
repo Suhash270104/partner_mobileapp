@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../../RemoteImage';
 import { Text } from '../../AppText';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -277,7 +278,7 @@ export function ExecutionTab({ projectId }: { projectId: string }) {
           <View key={entry._id} style={s.entry}>
             <Text style={s.taskMeta}>{[entry.loggedByName, entry.phase, new Date(entry.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })].filter(Boolean).join(' · ')}</Text>
             {!!entry.caption && <Text style={s.taskTitle}>{entry.caption}</Text>}
-            <View style={s.media}>{(entry.mediaUrls || []).map(uri => <Image key={uri} source={{ uri: resolveMediaUrl(uri) }} style={s.mediaImg} />)}</View>
+            <View style={s.media}>{(entry.mediaUrls || []).map(uri => <RemoteImage key={uri} uri={resolveMediaUrl(uri)} style={s.mediaImg} />)}</View>
           </View>
         ))}
       </View>

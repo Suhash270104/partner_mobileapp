@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import { PartnerApiError, partnerApi } from '../lib/partnerApi';
 import { merchantApi, onStoreAccessLost } from '../lib/marketplace/api';
-import { errorMessage, isNetworkError } from '../lib/marketplace/errors';
+import { errorMessage } from '../lib/marketplace/errors';
 import { Permission, can as roleCan } from '../lib/marketplace/permissions';
 import type { MerchantSummary, StoreRole, StoreStatus } from '../lib/marketplace/types';
 
@@ -63,8 +63,13 @@ export function StoreSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await merchantApi.logout().catch(error => { if (!isNetworkError(error)) throw error; });
-    router.replace('/' as never);
+    // End the seller cookie session, then the underlying partner account session as well.
+    // The partner logout clears local credentials in its finally block, even if the request fails.
+    try { await merchantApi.logout().catch(() => undefined); }
+    finally {
+      try { await partnerApi.logout(); }
+      finally { router.replace('/' as never); }
+    }
   }, []);
 
   const value = useMemo<StoreSession>(() => ({

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../../../components/RemoteImage';
 import { Text, TextInput } from '../../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -34,6 +35,12 @@ export default function TechnicianJobScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [otp, setOtp] = useState('');
+  // While the OTP is being typed, keep its card in view above the keypad. The rest of the form stays scrollable.
+  const scroller = useRef<ScrollViewInstance>(null);
+  const otpCardTop = useRef(0);
+  const typingOtp = useRef(false);
+  const revealOtp = () => { if (typingOtp.current) scroller.current?.scrollTo({ y: Math.max(0, otpCardTop.current - 12), animated: true }); };
+  const onOtpFocus = (focused: boolean) => { typingOtp.current = focused; if (focused) revealOtp(); };
   const [selfie, setSelfie] = useState<string | null>(null);
   const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
   const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
@@ -186,7 +193,11 @@ export default function TechnicianJobScreen() {
       <Pressable style={[styles.primary, styles.emptyButton]} onPress={() => router.back()}><Text style={styles.primaryText}>Back to jobs</Text></Pressable>
     </View>}
 
-    {job && <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    {/* The extra space exists only while the keypad is open, so every field and button can be scrolled into view. */}
+    {job && <KeyboardAvoidingView style={styles.keyboardArea} behavior="padding">
+    <ScrollView ref={scroller} style={styles.keyboardArea} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+      // The page gets shorter when the keypad opens.
+      onLayout={revealOtp}>
       <View style={styles.card}>
         <View style={styles.rowBetween}>
           <Text style={styles.ref}>{job.bookingNumber ? `#${job.bookingNumber}` : 'Booking'}</Text>
@@ -232,10 +243,10 @@ export default function TechnicianJobScreen() {
             </View>
             : <Pressable style={styles.secondary} onPress={() => void captureSelfie()}><Text style={styles.secondaryText}>Capture live selfie</Text></Pressable>}
         </View>
-        <View style={styles.card}>
+        <View style={styles.card} onLayout={event => { otpCardTop.current = event.nativeEvent.layout.y; }}>
           <Text style={styles.cardTitle}>Customer start OTP</Text>
           <Text style={styles.muted}>Ask {job.customerDetails?.name || 'the customer'} for the 4-digit code sent to their registered phone. Work stays pending until they provide it.</Text>
-          <View style={styles.otpWrap}><OtpBoxes value={otp} onChange={setOtp} /></View>
+          <View style={styles.otpWrap}><OtpBoxes value={otp} onChange={setOtp} onFocusChange={onOtpFocus} /></View>
           <Pressable
             disabled={busy || otp.length < 4 || !selfie}
             style={[styles.primary, (busy || otp.length < 4 || !selfie) && styles.disabled]}
@@ -276,7 +287,7 @@ export default function TechnicianJobScreen() {
         {before.length > 0 && <View style={styles.card}>
           <Text style={styles.eyebrow}>Before work · {before.length} uploaded</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
-            {before.map((photo, index) => <Image key={photo.imageId || index} source={{ uri: resolveMediaUrl(photo.url) }} style={styles.thumb} />)}
+            {before.map((photo, index) => <RemoteImage key={photo.imageId || index} uri={resolveMediaUrl(photo.url)} style={styles.thumb} />)}
           </ScrollView>
         </View>}
         <View style={styles.card}>
@@ -308,8 +319,8 @@ export default function TechnicianJobScreen() {
         {(before.length > 0 || after.length > 0) && <View style={styles.card}>
           <Text style={styles.cardTitle}>Execution review & evidence</Text>
           <View style={styles.evidenceRow}>
-            {!!before[0] && <View style={styles.flex}><Image source={{ uri: resolveMediaUrl(before[0].url) }} style={styles.evidence} /><Text style={styles.caption}>Before</Text></View>}
-            {!!after[0] && <View style={styles.flex}><Image source={{ uri: resolveMediaUrl(after[0].url) }} style={styles.evidence} /><Text style={styles.caption}>After</Text></View>}
+            {!!before[0] && <View style={styles.flex}><RemoteImage uri={resolveMediaUrl(before[0].url)} style={styles.evidence} /><Text style={styles.caption}>Before</Text></View>}
+            {!!after[0] && <View style={styles.flex}><RemoteImage uri={resolveMediaUrl(after[0].url)} style={styles.evidence} /><Text style={styles.caption}>After</Text></View>}
           </View>
           <Text style={styles.muted}>{before.length} before · {after.length} after photos on file</Text>
           {!!job.jobDocumentation?.workSummaryNote && <Text style={styles.problem}>{job.jobDocumentation.workSummaryNote}</Text>}
@@ -331,10 +342,10 @@ export default function TechnicianJobScreen() {
             </Pressable>)}
           </View>}
         </View>
-        <View style={styles.card}>
+        <View style={styles.card} onLayout={event => { otpCardTop.current = event.nativeEvent.layout.y; }}>
           <Text style={styles.cardTitle}>Customer completion OTP</Text>
           <Text style={styles.muted}>Ask {job.customerDetails?.name || 'the customer'} for the 4-digit completion code sent to their phone, only after they have inspected the work.</Text>
-          <View style={styles.otpWrap}><OtpBoxes value={otp} onChange={setOtp} /></View>
+          <View style={styles.otpWrap}><OtpBoxes value={otp} onChange={setOtp} onFocusChange={onOtpFocus} /></View>
           <Pressable
             disabled={busy || otp.length < 4 || (balanceDue > 0 && !collection)}
             style={[styles.primary, (busy || otp.length < 4 || (balanceDue > 0 && !collection)) && styles.disabled]}
@@ -356,7 +367,8 @@ export default function TechnicianJobScreen() {
       {(status === 'CONFIRMED' || status === 'EN_ROUTE') && <Pressable onPress={() => openCancel()} style={styles.textButton}>
         <Text style={styles.cancelLink}>Can&apos;t make it? Cancel this job</Text>
       </Pressable>}
-    </ScrollView>}
+    </ScrollView>
+    </KeyboardAvoidingView>}
 
     {job && <ScopeSheet visible={scopeOpen} bookingId={bookingId} originalIssue={job.problemDescription || ''} onClose={() => setScopeOpen(false)} onSubmitted={() => void refresh()} />}
     {job && <CancelSheet key={cancelReason || 'any'} visible={cancelOpen} initialReason={cancelReason} busy={cancelBusy} error={cancelError} onClose={() => setCancelOpen(false)} onCancel={(reason, note) => void submitCancel(reason, note)} />}
@@ -395,6 +407,7 @@ const styles = StyleSheet.create({
   verified: { color: '#126744', fontSize: 12.5, fontWeight: '900' },
   selfieRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#f3f6f4', borderRadius: 12, padding: 10 },
   selfie: { width: 70, height: 70, borderRadius: 12 },
+  keyboardArea: { flex: 1 },
   otpWrap: { marginVertical: 10 },
   textButton: { alignItems: 'center', paddingVertical: 8 },
   textButtonText: { color: '#5f7068', fontSize: 11.5, fontWeight: '800' },

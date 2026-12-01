@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../../RemoteImage';
 import { Text } from '../../AppText';
 import * as ImagePicker from 'expo-image-picker';
 import { partnerApi } from '../../../lib/partnerApi';
@@ -193,7 +194,7 @@ export function ProcurementTab({ projectId }: { projectId: string }) {
               {order.lineItems.map((line, index) => <Text key={`${line.name}-${index}`} style={s.sub}>{line.qty} × {line.name} — {inr(line.total)}</Text>)}
               {!!order.expectedDate && <Text style={s.sub}>Expected {new Date(order.expectedDate).toLocaleDateString()}</Text>}
               {!!order.deliveredAt && <Text style={s.sub}>Delivered {new Date(order.deliveredAt).toLocaleDateString()}</Text>}
-              {!!order.deliveryPhotos?.length && <View style={s.photos}>{order.deliveryPhotos.map(uri => <Image key={uri} source={{ uri: resolveMediaUrl(uri) }} style={s.photo} />)}</View>}
+              {!!order.deliveryPhotos?.length && <View style={s.photos}>{order.deliveryPhotos.map(uri => <RemoteImage key={uri} uri={resolveMediaUrl(uri)} style={s.photo} />)}</View>}
 
               {!order.vendorId && order.status === 'requested' && vendors.length > 0 && (
                 <View style={{ gap: 6 }}>

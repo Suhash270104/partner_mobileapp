@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../RemoteImage';
 import { Text } from '../AppText';
 import { InfoRow } from '../ui/InfoRow';
 import { Screen } from '../ui/Screen';
@@ -63,7 +64,7 @@ function PropertyPhotos({ propertyId }: { propertyId: string }) {
     </> : photos.length ? <View style={s.photos}>
       {photos.map((photo, index) => {
         const uri = photo.variants?.medium || photo.variants?.original || photo.variants?.thumbnail;
-        return typeof uri === 'string' && uri ? <Image key={String(photo._id || index)} source={{ uri }} style={s.photo} resizeMode="cover" accessibilityLabel={`Property photo ${index + 1}`} /> : null;
+        return typeof uri === 'string' && uri ? <RemoteImage key={String(photo._id || index)} uri={uri} style={s.photo} accessibilityLabel={`Property photo ${index + 1}`} /> : null;
       })}
     </View> : <Text style={s.muted}>No photos are available for this property.</Text>}
   </Panel>;

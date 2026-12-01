@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../RemoteImage';
 import { Text } from '../AppText';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -158,7 +159,7 @@ export function Stage4({ data, update, onUploading }: StageProps) {
           <View style={s.thumbs}>
             {images.map((url, index) => (
               <View key={`${url}-${index}`} style={s.thumb}>
-                <Image source={{ uri: resolveMediaUrl(url) }} style={s.thumbImg} />
+                <RemoteImage uri={resolveMediaUrl(url)} style={s.thumbImg} />
                 <Pressable style={s.thumbRemove} onPress={() => removeImage(index)} accessibilityLabel={`Remove portfolio image ${index + 1}`}><Text style={s.thumbRemoveText}>×</Text></Pressable>
               </View>
             ))}

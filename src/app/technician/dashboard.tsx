@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { RemoteImage } from '../../components/RemoteImage';
 import { Text } from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -18,7 +19,7 @@ import { getEquipmentLabel } from '../../lib/technicianEquipment';
 import { registerPartnerDevicePush } from '../../lib/partnerPush';
 
 type DashboardTab = 'jobs' | 'earnings' | 'history' | 'profile';
-type JobFilter = 'all' | 'incoming' | 'active';
+type JobFilter = 'all' | 'incoming' | 'active' | 'cancelled';
 
 const money = (amount: number | null | undefined) => new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -170,14 +171,18 @@ export default function TechnicianDashboardScreen() {
 
   const refresh = useCallback(async () => {
     await loadCore(true, true);
-    if (tab === 'history') await loadHistory();
-  }, [loadCore, loadHistory, tab]);
+    if (tab === 'history' || (tab === 'jobs' && jobFilter === 'cancelled')) await loadHistory();
+  }, [loadCore, loadHistory, tab, jobFilter]);
 
   const selectTab = (next: DashboardTab) => {
     setTab(next);
     if (next === 'earnings') void loadEarnings();
-    if (next === 'history') void loadHistory();
+    if (next === 'history' || (next === 'jobs' && jobFilter === 'cancelled')) void loadHistory();
   };
+
+  // Cancelled jobs come from the job history, which is only fetched when it is needed.
+  const showCancelledJobs = () => { setJobFilter('cancelled'); void loadHistory(); };
+  const cancelledJobs = history.filter(booking => booking.status === 'CANCELLED');
 
   async function changeAvailability(isOnline: boolean) {
     if (!profile) return;
@@ -428,6 +433,7 @@ export default function TechnicianDashboardScreen() {
             <JobFilterButton label="All jobs" selected={jobFilter === 'all'} onPress={() => setJobFilter('all')} />
             <JobFilterButton label="Incoming" selected={jobFilter === 'incoming'} onPress={() => setJobFilter('incoming')} />
             <JobFilterButton label="Active" selected={jobFilter === 'active'} onPress={() => setJobFilter('active')} />
+            <JobFilterButton label="Cancelled" selected={jobFilter === 'cancelled'} onPress={showCancelledJobs} />
           </View>
           <Text style={styles.sectionTitle}>Shift performance</Text>
           <View style={styles.performanceCard}>
@@ -439,14 +445,14 @@ export default function TechnicianDashboardScreen() {
           </View>
           <Text style={styles.footnote}>{activeJobs.length} in progress · Pending payout: {money(pendingEarnings)}</Text>
 
-          {jobFilter !== 'active' && <>
+          {(jobFilter === 'all' || jobFilter === 'incoming') && <>
             <Text style={styles.sectionTitle}>Incoming dispatch</Text>
             {incomingJobs.length > 0
               ? incomingJobs.map(job => <IncomingJobCard key={bookingId(job)} booking={job} busy={jobBusy !== ''} onNavigate={() => void openNavigation(job)} onAccept={() => void respondToJob(job, 'accept')} onPass={() => void respondToJob(job, 'reject')} />)
               : coreLoaded ? <EmptyCard title="No incoming dispatches" detail={online ? 'New job offers will appear here.' : 'Go online when you are ready to receive job offers.'} /> : null}
           </>}
 
-          {jobFilter !== 'incoming' && <>
+          {(jobFilter === 'all' || jobFilter === 'active') && <>
             <Text style={styles.sectionTitle}>Active jobs <Text style={styles.countText}>{activeJobs.length}</Text></Text>
             {activeJobs.length
               ? activeJobs.map(booking => <ActiveJobCard
@@ -459,6 +465,16 @@ export default function TechnicianDashboardScreen() {
                 onCall={() => void callCustomer(booking)}
               />)
               : coreLoaded ? <EmptyCard title="No active jobs" detail="Accepted and scheduled work will appear here." /> : null}
+          </>}
+
+          {jobFilter === 'cancelled' && <>
+            <Text style={styles.sectionTitle}>Cancelled jobs <Text style={styles.countText}>{cancelledJobs.length}</Text></Text>
+            {!!historyError && <ErrorBanner message={historyError} onRetry={() => void loadHistory()} />}
+            {historyLoading && !cancelledJobs.length
+              ? <View style={styles.loadingCard}><ActivityIndicator color="#07523e" /><Text style={styles.muted}>Loading cancelled jobs…</Text></View>
+              : cancelledJobs.length
+                ? cancelledJobs.map((booking, index) => <HistoryCard key={bookingId(booking) || `cancelled-${index}`} booking={booking} onOpen={() => router.push({ pathname: '/technician/history/[id]', params: { id: bookingId(booking) } })} />)
+                : !historyError && <EmptyCard title="No cancelled jobs" detail="Cancelled bookings will appear here." />}
           </>}
 
           <View style={styles.complianceCard}>
@@ -535,7 +551,7 @@ export default function TechnicianDashboardScreen() {
             : history.length
               ? <>
                 <Text style={styles.footnote}>{history.length} jobs total</Text>
-                {history.map((booking, index) => <HistoryCard key={bookingId(booking) || `history-${index}`} booking={booking} />)}
+                {history.map((booking, index) => <HistoryCard key={bookingId(booking) || `history-${index}`} booking={booking} onOpen={() => router.push({ pathname: '/technician/history/[id]', params: { id: bookingId(booking) } })} />)}
               </>
               : !historyError && <EmptyCard title="No job history yet" detail="Completed and cancelled bookings will appear here." />}
         </>}
@@ -544,7 +560,7 @@ export default function TechnicianDashboardScreen() {
           <SectionHeading title="Technician profile" detail="Your saved onboarding and service details." />
           <View style={styles.profileHero}>
             {profile?.profilePhoto || profile?.liveSelfieUrl
-              ? <Image source={{ uri: resolveMediaUrl(profile.profilePhoto || profile.liveSelfieUrl) }} style={styles.profilePhoto} />
+              ? <RemoteImage uri={resolveMediaUrl(profile.profilePhoto || profile.liveSelfieUrl)} style={styles.profilePhoto} />
               : <View style={[styles.profilePhoto, styles.profilePhotoFallback]}><Text style={styles.avatarText}>{initials}</Text></View>}
             <View style={styles.flex}>
               <Text style={styles.name}>{name}</Text>
@@ -673,7 +689,7 @@ function JobFilterButton({ label, selected, onPress }: { label: string; selected
     onPress={onPress}
     style={[styles.jobFilterButton, selected && styles.jobFilterButtonSelected]}
   >
-    <Text style={[styles.jobFilterText, selected && styles.jobFilterTextSelected]}>{label}</Text>
+    <Text style={[styles.jobFilterText, selected && styles.jobFilterTextSelected]} numberOfLines={1}>{label}</Text>
   </Pressable>;
 }
 
@@ -779,20 +795,13 @@ function ActiveJobCard({ booking, busy, onOpen, onStartTravel, onNavigate, onCal
   </View>;
 }
 
-function EvidenceThumb({ url }: { url: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <View style={[styles.evidenceThumb, { alignItems: 'center', justifyContent: 'center' }]}><Text style={styles.muted}>No preview</Text></View>;
-  return <Image source={{ uri: resolveMediaUrl(url) }} style={styles.evidenceThumb} resizeMode="cover" onError={() => setFailed(true)} />;
-}
-
-function HistoryCard({ booking }: { booking: TechnicianBookingRecord }) {
-  const [open, setOpen] = useState(false);
+function HistoryCard({ booking, onOpen }: { booking: TechnicianBookingRecord; onOpen: () => void }) {
   const before = booking.jobDocumentation?.beforePhotos || [];
   const after = booking.jobDocumentation?.afterPhotos || [];
   const note = booking.jobDocumentation?.workSummaryNote;
   const hasEvidence = before.length > 0 || after.length > 0 || !!note;
   const completed = booking.status === 'COMPLETED';
-  return <View style={styles.historyCard}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${booking.bookingNumber || 'service job'}`} onPress={onOpen} style={styles.historyCard}>
     <View style={styles.historyTop}>
       <View style={styles.flex}>
         <Text style={styles.ledgerRef}>{booking.bookingNumber ? `#${booking.bookingNumber}` : 'Booking'}</Text>
@@ -804,15 +813,8 @@ function HistoryCard({ booking }: { booking: TechnicianBookingRecord }) {
         <Text style={[styles.historyStatusText, completed ? styles.statusDone : styles.statusOther]}>{statusLabel(booking.status)}</Text>
       </View>
     </View>
-    {hasEvidence && <Pressable onPress={() => setOpen(value => !value)} style={styles.evidenceButton}>
-      <Text style={styles.evidenceButtonText}>{open ? 'Hide evidence & work notes' : 'View evidence & work notes'}</Text>
-    </Pressable>}
-    {open && <View style={styles.evidenceBox}>
-      {before.length > 0 && <><Text style={styles.metricLabel}>BEFORE WORK</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceThumbs}>{before.map((photo, index) => <EvidenceThumb key={photo.imageId || index} url={photo.url} />)}</ScrollView></>}
-      {after.length > 0 && <><Text style={styles.metricLabel}>AFTER REPAIR</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceThumbs}>{after.map((photo, index) => <EvidenceThumb key={photo.imageId || index} url={photo.url} />)}</ScrollView></>}
-      {!!note && <Text style={styles.muted}>{note}</Text>}
-    </View>}
-  </View>;
+    <Text style={styles.muted}>{hasEvidence ? 'View job details, photos & work notes  ›' : 'View job details  ›'}</Text>
+  </Pressable>;
 }
 
 function ProfileRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
@@ -997,11 +999,6 @@ const styles = StyleSheet.create({
   historyTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   statusDone: { color: '#126744', backgroundColor: '#e6f5ed' },
   statusOther: { color: '#63716c', backgroundColor: '#edf0ef' },
-  evidenceButton: { height: 36, borderRadius: 10, backgroundColor: '#f1f8f4', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
-  evidenceButtonText: { color: '#07523e', fontSize: 10.5, fontWeight: '900' },
-  evidenceBox: { marginTop: 9, gap: 6 },
-  evidenceThumbs: { gap: 7 },
-  evidenceThumb: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#e6ece9' },
   profileHero: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#ebefed', padding: 12, marginBottom: 9 },
   profilePhoto: { width: 62, height: 62, borderRadius: 16 },
   profilePhotoFallback: { backgroundColor: '#07523e', alignItems: 'center', justifyContent: 'center' },

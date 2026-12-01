@@ -30,7 +30,8 @@ export default function OverviewScreen() {
 
   const kpis = data?.metrics?.kpis;
   const open = isOpenNow(data?.store?.operatingHours);
-  const publicUrl = SUPPORT.siteUrl && (data?.store?.slug ?? merchant?.slug) ? `${SUPPORT.siteUrl}/store/${data?.store?.slug ?? merchant?.slug}` : '';
+  const storeSlug = data?.store?.slug ?? merchant?.slug;
+  const publicUrl = SUPPORT.siteUrl && storeSlug ? `${SUPPORT.siteUrl}/marketplace/store/?slug=${encodeURIComponent(storeSlug)}` : '';
   const noLogo = !!data?.store && !data.store.logoUrl;
 
   return <Screen loading={loading} error={error && !data ? error : ''} onRetry={() => void reload()} refreshing={refreshing} onRefresh={() => void refresh()}>

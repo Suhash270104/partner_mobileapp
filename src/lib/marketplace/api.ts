@@ -1,5 +1,5 @@
 import { PartnerApiError, partnerApi } from '../partnerApi';
-import { LEGAL } from './constants';
+import { LEGAL, LIMITS } from './constants';
 import { AccessLoss, accessLossOf } from './errors';
 import type {
   BulkResult, DashboardMetrics, EnquiryQuestion, Json, Lead, ListResponse, Order, Pagination, Product, Quotation,
@@ -76,6 +76,23 @@ export const merchantApi = {
 
   // ── Products ───────────────────────────────────────────────────────────────
   products: (query: ProductQuery = {}) => call<Json>(`/products${queryString(query)}`).then(r => listOf<Product>(r, 'products')),
+  /** Tags used by this merchant's saved products, shown as reusable editor suggestions. */
+  productTags: async (): Promise<string[]> => {
+    const tags = new Map<string, string>();
+    const pageSize = LIMITS.listMaxPageSize;
+    let page = 1;
+    let totalPages = 1;
+    do {
+      const result = await call<Json>(`/products${queryString({ page, limit: pageSize })}`);
+      rowsOf<Product>(result, 'products').forEach(product => (product.tags ?? []).forEach(tag => {
+        const label = String(tag).trim();
+        if (label) tags.set(label.toLocaleLowerCase(), label);
+      }));
+      totalPages = Math.max(page, Number((result.pagination as { totalPages?: number } | undefined)?.totalPages) || 1);
+      page += 1;
+    } while (page <= totalPages);
+    return [...tags.values()].sort((a, b) => a.localeCompare(b));
+  },
   product: (id: string) => call<Json>(`/products/${encode(id)}`).then(r => r.product as Product),
   createProduct: (input: Json) => call<Json>('/products', 'POST', input).then(r => r.product as Product),
   updateProduct: (id: string, input: Json) => call<Json>(`/products/${encode(id)}`, 'PUT', input).then(r => r.product as Product),

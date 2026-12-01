@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../RemoteImage';
 import { Text, TextInput } from '../AppText';
 import type { TextInputInstance } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -26,7 +27,7 @@ function message(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export function OtpBoxes({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function OtpBoxes({ value, onChange, onFocusChange }: { value: string; onChange: (value: string) => void; onFocusChange?: (focused: boolean) => void }) {
   const input = useRef<TextInputInstance | null>(null);
   return <Pressable onPress={() => input.current?.focus()} style={ui.otpRow} accessibilityLabel="4-digit code">
     {[0, 1, 2, 3].map(index => <View key={index} style={[ui.otpBox, value.length === index && ui.otpBoxActive]}>
@@ -38,6 +39,8 @@ export function OtpBoxes({ value, onChange }: { value: string; onChange: (value:
       onChangeText={text => onChange(text.replace(/\D/g, '').slice(0, 4))}
       keyboardType="number-pad"
       maxLength={4}
+      onFocus={() => onFocusChange?.(true)}
+      onBlur={() => onFocusChange?.(false)}
       style={ui.otpHidden}
       caretHidden
     />
@@ -79,7 +82,7 @@ export function PhotoStrip({ bookingId, phase, photos, minRequired, label, onUpl
       <Text style={[ui.countPill, satisfied ? ui.countOk : ui.countWarn]}>{count} of {minRequired} required</Text>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.photoRow}>
-      {photos.map((photo, index) => <Image key={photo.imageId || photo.url || index} source={{ uri: resolveMediaUrl(photo.url) }} style={ui.photo} />)}
+      {photos.map((photo, index) => <RemoteImage key={photo.imageId || photo.url || index} uri={resolveMediaUrl(photo.url)} style={ui.photo} />)}
       <Pressable disabled={uploading} onPress={() => void capture()} style={[ui.photoAdd, uploading && ui.disabled]} accessibilityLabel={`Add ${phase} photo`}>
         {uploading ? <ActivityIndicator color={colors.forest} /> : <>
           <Text style={ui.photoAddIcon}>{satisfied ? '✓' : '◉'}</Text>

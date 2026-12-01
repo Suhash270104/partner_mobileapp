@@ -167,17 +167,8 @@ export interface TechnicianBookingRecord {
   updatedAt?: string;
 }
 
-/** Stored images are AVIF, which many Android phones cannot show in a native <Image>. For those, ask the
- * server for a JPEG copy of the same picture. Anything else is returned unchanged. */
-export function jpegSafeUrl(absolute: string, width = 900): string {
-  if (API_BASE_URL && /\.avif(\?|$)/i.test(absolute) && !absolute.startsWith(API_BASE_URL)) {
-    return `${API_BASE_URL}/images/jpeg?w=${width}&url=${encodeURIComponent(absolute)}`;
-  }
-  return absolute;
-}
-
 /** Photo URLs may come back relative or protocol-relative; make them loadable by <Image>. */
-export function resolveMediaUrl(url?: string | null, width = 900): string {
+export function resolveMediaUrl(url?: string | null): string {
   const value = (url || '').trim();
   if (!value) return '';
   if (/^(data:|file:|content:)/i.test(value)) return value;
@@ -185,7 +176,7 @@ export function resolveMediaUrl(url?: string | null, width = 900): string {
   if (/^https?:/i.test(value)) absolute = value;
   else if (value.startsWith('//')) absolute = `https:${value}`;
   else absolute = `${API_BASE_URL || ''}${value.startsWith('/') ? '' : '/'}${value}`;
-  return jpegSafeUrl(absolute, width);
+  return absolute;
 }
 
 export interface JobPhoto {

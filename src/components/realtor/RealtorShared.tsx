@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../RemoteImage';
 import * as ImagePicker from 'expo-image-picker';
 import { Text } from '../AppText';
 import { Panel, StatePanel, StatusPill, palette } from '../vertical/VerticalUi';
@@ -114,7 +115,7 @@ export function MediaManager({ resourceType, resourceId, max = 15 }: { resourceT
     <View style={s.grid}>{media.map(item => {
       const uri = firstText(item.variants?.thumbnail, item.variants?.medium, item.variants?.original);
       return <View key={idOf(item)} style={s.cell}>
-        {uri ? <Image source={{ uri }} style={s.image} /> : <View style={[s.image, s.noImage]} />}
+        {uri ? <RemoteImage uri={uri} style={s.image} /> : <View style={[s.image, s.noImage]} />}
         {item.isPrimary ? <View style={s.coverTag}><Text style={s.coverText}>Cover</Text></View> : <Pressable style={s.coverBtn} onPress={() => void makeCover(item)} disabled={busy}><Text style={s.coverText}>Set cover</Text></Pressable>}
         <Pressable style={s.remove} onPress={() => remove(item)} disabled={busy}><Text style={s.removeText}>×</Text></Pressable>
       </View>;

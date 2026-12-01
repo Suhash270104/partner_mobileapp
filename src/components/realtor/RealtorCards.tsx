@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../RemoteImage';
 import { Icon } from '../Icon';
 import { Text } from '../AppText';
 import { palette } from '../vertical/VerticalUi';
@@ -87,7 +88,7 @@ function Thumb({ resource, resourceType }: { resource?: Data; resourceType: 'pro
     return () => { active = false; };
   }, [inline, id, key, resourceType]);
   const uri = inline || fetched;
-  return uri ? <Image source={{ uri }} style={s.thumb} resizeMode="cover" accessibilityLabel="Property photo" />
+  return uri ? <RemoteImage uri={uri} style={s.thumb} accessibilityLabel="Property photo" />
     : <View style={[s.thumb, s.thumbEmpty]}><Icon name={resourceType === 'project' ? 'building' : 'home'} size={26} color="#7b8a83" /></View>;
 }
 

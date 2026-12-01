@@ -81,6 +81,15 @@ export function validateProduct(f: ProductForm, mode: 'draft' | 'publish'): Fiel
 const num = (value: string) => v.parseAmount(value);
 const put = (target: Json, key: string, value: unknown) => { if (value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)) target[key] = value; };
 
+export function normalizedTags(value: string): string[] {
+  const tags = new Map<string, string>();
+  v.splitList(value).forEach(tag => {
+    const normalized = tag.trim().toLocaleLowerCase();
+    if (normalized) tags.set(normalized, normalized);
+  });
+  return [...tags.values()].slice(0, LIMITS.tags);
+}
+
 /** Builds the POST/PUT body. Optional keys are left out when blank; the server strips unknown keys. */
 export function productToPayload(f: ProductForm, status: 'published' | 'draft' | 'archived'): Json {
   const out: Json = {
@@ -88,7 +97,7 @@ export function productToPayload(f: ProductForm, status: 'published' | 'draft' |
     gstPercentage: Number(f.gstPercentage), priceIncludesTax: f.priceIncludesTax, inStock: f.inStock, bulkSupply: f.bulkSupply, customization: f.customization, isFeatured: f.isFeatured,
     mrp: num(f.mrp) ?? 0, sellingPrice: num(f.sellingPrice) ?? 0, photos: f.photos,
     stockQuantity: num(f.stockQuantity) ?? 0, lowStockThreshold: num(f.lowStockThreshold) ?? 0, minOrderQuantity: num(f.minOrderQuantity) ?? 1,
-    leadTimeDays: num(f.leadTimeDays) ?? 0, deliveryLocations: v.splitList(f.deliveryLocations), tags: v.splitList(f.tags).map(t => t.toLowerCase()).slice(0, LIMITS.tags),
+    leadTimeDays: num(f.leadTimeDays) ?? 0, deliveryLocations: v.splitList(f.deliveryLocations), tags: normalizedTags(f.tags),
   };
   put(out, 'brand', f.brand.trim()); put(out, 'sku', f.sku.trim()); put(out, 'description', f.description.trim()); put(out, 'unitLabel', f.unitLabel.trim());
   if (f.priceType === 'range') put(out, 'priceMax', num(f.priceMax));

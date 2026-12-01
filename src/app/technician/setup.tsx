@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../../components/RemoteImage';
 import { Text, TextInput } from '../../components/AppText';
 import type { ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,7 +10,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PartnerBrand } from '../../components/PartnerBrand';
-import { partnerApi, PartnerApiError, TechnicianProfileRecord, TechnicianServiceCategory } from '../../lib/partnerApi';
+import { partnerApi, PartnerApiError, resolveMediaUrl, TechnicianProfileRecord, TechnicianServiceCategory } from '../../lib/partnerApi';
 import { getEquipmentForCategories } from '../../lib/technicianEquipment';
 import { isTechnicianSetupDone } from '../../lib/workspaceLaunch';
 import { getPartnerExpoPushToken, showPartnerNotification } from '../../lib/partnerNotifications';
@@ -603,7 +604,7 @@ export default function TechnicianSetupScreen() {
                 <View style={styles.proofHeader}><View style={styles.flex}><Text style={styles.cardTitle}>{category.name}</Text><Text style={styles.small}>{experience[category.key] || experienceLevel || 0} years of experience</Text></View><Text style={[styles.stateBadge, status === 'APPROVED' ? styles.stateApproved : styles.statePending]}>{status === 'APPROVED' ? 'Approved' : status === 'REJECTED' ? 'Needs review' : 'Evidence optional'}</Text></View>
                 <TextInput value={experience[category.key] || experienceLevel} onChangeText={value => setExperience(current => ({ ...current, [category.key]: value.replace(/\D/g, '').slice(0, 2) }))} keyboardType="number-pad" placeholder="Years of experience" placeholderTextColor="#8b9691" style={styles.formInput} />
                 <TextInput value={expertiseNotes[category.key] || ''} onChangeText={value => setExpertiseNotes(current => ({ ...current, [category.key]: value.slice(0, 500) }))} placeholder="Training, brands serviced, or relevant experience" placeholderTextColor="#8b9691" multiline style={[styles.formInput, styles.multiline]} />
-                <View style={styles.photoGrid}>{proofs.map((proof, index) => <View key={`${proof.url || proof.label}-${index}`} style={styles.photoTile}><Image source={{ uri: proof.data || proof.url }} style={styles.photo} /><Pressable onPress={() => setExpertiseProofs(current => ({ ...current, [category.key]: (current[category.key] || []).filter((_, proofIndex) => proofIndex !== index) }))} style={styles.removePhoto}><Text style={styles.removePhotoText}>×</Text></Pressable></View>)}{proofs.length < 3 && <Pressable style={styles.addPhoto} onPress={() => void addExpertisePhoto(category.key)}><Text style={styles.addPhotoIcon}>＋</Text><Text style={styles.addPhotoText}>Add photo</Text></Pressable>}</View>
+                <View style={styles.photoGrid}>{proofs.map((proof, index) => <View key={`${proof.url || proof.label}-${index}`} style={styles.photoTile}><RemoteImage uri={proof.data || resolveMediaUrl(proof.url)} style={styles.photo} /><Pressable onPress={() => setExpertiseProofs(current => ({ ...current, [category.key]: (current[category.key] || []).filter((_, proofIndex) => proofIndex !== index) }))} style={styles.removePhoto}><Text style={styles.removePhotoText}>×</Text></Pressable></View>)}{proofs.length < 3 && <Pressable style={styles.addPhoto} onPress={() => void addExpertisePhoto(category.key)}><Text style={styles.addPhotoIcon}>＋</Text><Text style={styles.addPhotoText}>Add photo</Text></Pressable>}</View>
               </View>;
             })}
             <View style={styles.privacyCard}><Text style={styles.cardTitle}>🔒  Credential privacy</Text><Text style={styles.small}>Documents and photos are sent to Kraftnex for technician credential review.</Text></View>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { RemoteImage } from '../../../components/RemoteImage';
 import { Text } from '../../../components/AppText';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -137,7 +138,7 @@ export default function ProfileScreen() {
           <View style={s.grid}>
             {images.map((uri, index) => (
               <View key={`${uri}-${index}`} style={s.thumb}>
-                <Image source={{ uri: resolveMediaUrl(uri) }} style={s.thumbImg} />
+                <RemoteImage uri={resolveMediaUrl(uri)} style={s.thumbImg} />
                 <Pressable style={s.thumbRemove} onPress={() => removeImage(index)} accessibilityLabel="Remove image"><Text style={s.thumbRemoveText}>×</Text></Pressable>
               </View>
             ))}
@@ -385,7 +386,7 @@ function SubmissionsPanel() {
         <Field label="MATERIALS USED (COMMA SEPARATED)" value={form.materials} onChangeText={set('materials')} placeholder="Wood, Stone, Glass" />
         <Field label="SERVICES DELIVERED (COMMA SEPARATED)" value={form.services} onChangeText={set('services')} placeholder="Interior Design, Execution" />
         <Text style={s.label}>IMAGES ({images.length})</Text>
-        <View style={s.grid}>{images.map((uri, index) => <View key={`${uri}-${index}`} style={s.thumb}><Image source={{ uri: resolveMediaUrl(uri) }} style={s.thumbImg} /><Pressable style={s.thumbRemove} onPress={() => setImages(previous => previous.filter((_, position) => position !== index))}><Text style={s.thumbRemoveText}>×</Text></Pressable></View>)}</View>
+        <View style={s.grid}>{images.map((uri, index) => <View key={`${uri}-${index}`} style={s.thumb}><RemoteImage uri={resolveMediaUrl(uri)} style={s.thumbImg} /><Pressable style={s.thumbRemove} onPress={() => setImages(previous => previous.filter((_, position) => position !== index))}><Text style={s.thumbRemoveText}>×</Text></Pressable></View>)}</View>
         <Pressable style={s.outline} disabled={busy} onPress={() => void pick()}><Text style={s.outlineText}>＋ Add images</Text></Pressable>
         {!!error && <ErrorText>{error}</ErrorText>}
         <Pressable style={[s.solid, { marginTop: 12 }, (busy || !form.title.trim()) && { opacity: 0.6 }]} disabled={busy || !form.title.trim()} onPress={() => void submit()}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={s.solidText}>{editingId ? 'Save & Resubmit' : 'Submit for Review'}</Text>}</Pressable>

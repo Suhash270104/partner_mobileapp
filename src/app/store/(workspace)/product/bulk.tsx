@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { router } from 'expo-router';
 import { AlertBanner, InfoRow, ListRow, PillButton, Screen, SectionCard, Text, palette } from '../../../../components/ui';
 import { useAction } from '../../../../hooks/useAction';
 import { merchantApi } from '../../../../lib/marketplace/api';
 import { LIMITS } from '../../../../lib/marketplace/constants';
-import { BULK_CSV_COLUMNS, csvToProducts } from '../../../../lib/marketplace/csv';
+import { BULK_CSV_COLUMNS, csvToProducts, productCsvTemplate } from '../../../../lib/marketplace/csv';
 import type { BulkResult, Json } from '../../../../lib/marketplace/types';
 
 export default function BulkProductsScreen() {
@@ -15,6 +17,29 @@ export default function BulkProductsScreen() {
   const [rows, setRows] = useState<Json[]>([]);
   const [result, setResult] = useState<BulkResult | null>(null);
   const [error, setError] = useState('');
+  const [templateBusy, setTemplateBusy] = useState(false);
+
+  const downloadTemplate = async () => {
+    setError('');
+    setTemplateBusy(true);
+    try {
+      if (Platform.OS === 'web' || !(await Sharing.isAvailableAsync())) {
+        setError('CSV template sharing is available in the Android and iOS app.');
+        return;
+      }
+      const file = new File(Paths.cache, 'kraftnex-product-import-template.csv');
+      await file.write(productCsvTemplate());
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'text/csv',
+        dialogTitle: 'Save or share the product CSV template',
+        UTI: 'public.comma-separated-values-text',
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not prepare the CSV template.');
+    } finally {
+      setTemplateBusy(false);
+    }
+  };
 
   const choose = async () => {
     setError(''); setResult(null);
@@ -36,6 +61,7 @@ export default function BulkProductsScreen() {
     <SectionCard title="1. Prepare your file" subtitle="First row must be the column names">
       <Text style={{ color: palette.body, fontSize: 12.5, lineHeight: 19 }}>{BULK_CSV_COLUMNS.join(' · ')}</Text>
       <Text style={{ color: palette.muted, fontSize: 11.5, marginTop: 6 }}>Title, Category, Subcategory, MRP and Selling Price are required. Up to {LIMITS.bulkRows} rows per import.</Text>
+      <PillButton variant="soft" icon="fileText" title="Download CSV template" loading={templateBusy} onPress={() => void downloadTemplate()} />
     </SectionCard>
     <SectionCard title="2. Choose the file">
       <PillButton variant="soft" icon="fileText" title={fileName || 'Choose CSV file'} onPress={() => void choose()} />
